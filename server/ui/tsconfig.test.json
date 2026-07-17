@@ -5,18 +5,11 @@
     "moduleResolution": "NodeNext",
     "noEmit": false,
     "outDir": "build/test",
-    "rootDir": "src"
+    "rootDir": "src",
+    "sourceMap": true,
+    "inlineSources": true
   },
   "include": [
-    "src/exportMocks.ts",
-    "src/exportMocks.test.ts",
-    "src/engineio.ts",
-    "src/engineio.test.ts",
-    "src/desktopPort.ts",
-    "src/desktopPort.test.ts",
-    "src/state.ts",
-    "src/state.test.ts",
-    "src/webp.ts",
-    "src/webp.test.ts"
+    "src/**/*.ts"
   ]
 }
