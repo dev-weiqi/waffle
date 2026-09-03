@@ -9,7 +9,7 @@ English | [繁體中文](README.zh-TW.md)
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
 </p>
 
-Waffle captures HTTP and Socket traffic from your debug app and lets you mock responses from a local UI or MCP client. The Kotlin Multiplatform SDK supports OkHttp, Ktor Client, Socket.IO, and Ktor WebSocket.
+Sniffer captures HTTP and Socket traffic from your debug app and lets you mock responses from a local UI or MCP client. The Kotlin Multiplatform and native iOS SDKs support OkHttp, Ktor Client, URLSession, Socket.IO, and WebSocket.
 
 ![Waffle API traffic panel](docs/assets/waffle-api-preview.png)
 
@@ -113,10 +113,12 @@ builds: same API, empty implementation.
 
 | Client | Waffle artifact |
 | --- | --- |
-| OkHttp | `io.github.dev-weiqi.waffle:okhttp` |
-| Ktor Client | `io.github.dev-weiqi.waffle:ktor` |
-| Socket.IO | `io.github.dev-weiqi.waffle:socketio` |
-| Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
+| OkHttp | `io.github.dev-weiqi.sniffer:okhttp` |
+| Ktor Client | `io.github.dev-weiqi.sniffer:ktor` |
+| Socket.IO | `io.github.dev-weiqi.sniffer:socketio` |
+| Ktor WebSocket | `io.github.dev-weiqi.sniffer:ktor-ws` |
+| Native iOS HTTP and WebSocket | Swift Package product `SnifferKit` |
+| Native iOS Socket.IO | Swift Package product `SnifferSocketIO` |
 
 ```kotlin
 val waffleVersion = "1.0.0"
