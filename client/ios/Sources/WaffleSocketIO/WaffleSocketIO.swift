@@ -1,27 +1,27 @@
 import Foundation
 @_exported import SocketIO
-@_spi(Plugin) import SnifferKit
+@_spi(Plugin) import WaffleKit
 
-public enum SnifferSocketIO {
+public enum WaffleSocketIO {
     public static func socket(
         url: URL,
         config: SocketIOClientConfiguration = [],
         namespace: String = "/"
-    ) -> SnifferSocket {
+    ) -> WaffleSocket {
         let manager = SocketManager(socketURL: url, config: config)
-        return SnifferSocket(
+        return WaffleSocket(
             delegate: manager.socket(forNamespace: namespace),
             url: url.absoluteString,
             manager: manager
         )
     }
 
-    public static func wrap(_ socket: SocketIOClient, url: String = "") -> SnifferSocket {
-        SnifferSocket(delegate: socket, url: url, manager: nil)
+    public static func wrap(_ socket: SocketIOClient, url: String = "") -> WaffleSocket {
+        WaffleSocket(delegate: socket, url: url, manager: nil)
     }
 }
 
-public final class SnifferSocket {
+public final class WaffleSocket {
     public let delegate: SocketIOClient
 
     private let manager: SocketManager?
@@ -58,7 +58,7 @@ public final class SnifferSocket {
 
     public func disconnect() {
         delegate.disconnect()
-        SnifferPlugin.unregisterPushHandler(connectionID: connectionID)
+        WafflePlugin.unregisterPushHandler(connectionID: connectionID)
     }
 
     public func emit(_ event: String, _ items: SocketData..., completion: (() -> Void)? = nil) {
@@ -68,8 +68,8 @@ public final class SnifferSocket {
     public func emit(_ event: String, with items: [SocketData], completion: (() -> Void)? = nil) {
         let id = UUID().uuidString
         let values = representations(items)
-        let rule = SnifferPlugin.socketRule(transport: "socketio", event: event, payload: self.jsonArray(values))
-        SnifferPlugin.reportSocketEvent(
+        let rule = WafflePlugin.socketRule(transport: "socketio", event: event, payload: self.jsonArray(values))
+        WafflePlugin.reportSocketEvent(
             id: id,
             connectionID: connectionID,
             transport: "socketio",
@@ -85,30 +85,30 @@ public final class SnifferSocket {
         }
         if let pushEvent = rule.pushEvent, !pushEvent.isEmpty {
             schedule(after: rule.delayMs) { [weak self] in
-                self?.inject(event: pushEvent, payload: SnifferPlugin.expand(rule.pushPayload))
+                self?.inject(event: pushEvent, payload: WafflePlugin.expand(rule.pushPayload))
                 completion?()
             }
         } else {
-            SnifferPlugin.reportSocketAck(
+            WafflePlugin.reportSocketAck(
                 id: id,
-                payload: SnifferPlugin.expand(rule.ackPayload),
+                payload: WafflePlugin.expand(rule.ackPayload),
                 mocked: true
             )
             completion?()
         }
     }
 
-    public func emitWithAck(_ event: String, _ items: SocketData...) -> SnifferOnAckCallback {
+    public func emitWithAck(_ event: String, _ items: SocketData...) -> WaffleOnAckCallback {
         emitWithAck(event, with: items)
     }
 
-    public func emitWithAck(_ event: String, with items: [SocketData]) -> SnifferOnAckCallback {
+    public func emitWithAck(_ event: String, with items: [SocketData]) -> WaffleOnAckCallback {
         let id = UUID().uuidString
-        return SnifferOnAckCallback { [weak self] timeout, callback in
+        return WaffleOnAckCallback { [weak self] timeout, callback in
             guard let self else { return }
             let values = self.representations(items)
-            let rule = SnifferPlugin.socketRule(transport: "socketio", event: event, payload: self.jsonArray(values))
-            SnifferPlugin.reportSocketEvent(
+            let rule = WafflePlugin.socketRule(transport: "socketio", event: event, payload: self.jsonArray(values))
+            WafflePlugin.reportSocketEvent(
                 id: id,
                 connectionID: self.connectionID,
                 transport: "socketio",
@@ -119,7 +119,7 @@ public final class SnifferSocket {
             )
             guard let rule else {
                 self.delegate.emitWithAck(event, with: items).timingOut(after: timeout) { args in
-                    SnifferPlugin.reportSocketAck(
+                    WafflePlugin.reportSocketAck(
                         id: id,
                         payload: self.jsonArray(args),
                         mocked: false
@@ -130,13 +130,13 @@ public final class SnifferSocket {
             }
             if let pushEvent = rule.pushEvent, !pushEvent.isEmpty {
                 self.schedule(after: rule.delayMs) {
-                    self.inject(event: pushEvent, payload: SnifferPlugin.expand(rule.pushPayload))
+                    self.inject(event: pushEvent, payload: WafflePlugin.expand(rule.pushPayload))
                 }
                 return
             }
-            let payload = SnifferPlugin.expand(rule.ackPayload)
+            let payload = WafflePlugin.expand(rule.ackPayload)
             self.schedule(after: rule.delayMs) {
-                SnifferPlugin.reportSocketAck(id: id, payload: payload, mocked: true)
+                WafflePlugin.reportSocketAck(id: id, payload: payload, mocked: true)
                 callback(self.parsePayload(payload))
             }
         }
@@ -199,7 +199,7 @@ public final class SnifferSocket {
             let items = event.items ?? []
             let mocked = self.lock.withLock { self.injecting }
             let label = self.lock.withLock { self.labelers[event.event]?(items) }
-            SnifferPlugin.reportSocketEvent(
+            WafflePlugin.reportSocketEvent(
                 connectionID: self.connectionID,
                 transport: "socketio",
                 direction: "in",
@@ -210,15 +210,15 @@ public final class SnifferSocket {
             )
             if event.event == SocketClientEvent.connect.rawValue {
                 self.registerPushHandler()
-                SnifferPlugin.reportSocketStatus(
+                WafflePlugin.reportSocketStatus(
                     connectionID: self.connectionID,
                     transport: "socketio",
                     url: self.url,
                     status: "connected"
                 )
             } else if event.event == SocketClientEvent.disconnect.rawValue {
-                SnifferPlugin.unregisterPushHandler(connectionID: self.connectionID)
-                SnifferPlugin.reportSocketStatus(
+                WafflePlugin.unregisterPushHandler(connectionID: self.connectionID)
+                WafflePlugin.reportSocketStatus(
                     connectionID: self.connectionID,
                     transport: "socketio",
                     url: self.url,
@@ -230,7 +230,7 @@ public final class SnifferSocket {
     }
 
     private func registerPushHandler() {
-        SnifferPlugin.registerPushHandler(connectionID: connectionID) { [weak self] event, payload in
+        WafflePlugin.registerPushHandler(connectionID: connectionID) { [weak self] event, payload in
             guard let self else { return }
             let action = { self.inject(event: event, payload: payload) }
             self.delegate.manager?.handleQueue.async(execute: action) ?? action()
@@ -281,7 +281,7 @@ public final class SnifferSocket {
     }
 }
 
-public final class SnifferOnAckCallback {
+public final class WaffleOnAckCallback {
     private let action: (Double, @escaping AckCallback) -> Void
 
     fileprivate init(action: @escaping (Double, @escaping AckCallback) -> Void) {

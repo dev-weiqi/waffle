@@ -1,7 +1,7 @@
 import Combine
 import Foundation
-import SnifferKit
-import SnifferSocketIO
+import WaffleKit
+import WaffleSocketIO
 
 @MainActor
 final class SampleViewModel: ObservableObject {
@@ -17,7 +17,7 @@ final class SampleViewModel: ObservableObject {
     }
     @Published private(set) var entries: [LogEntry] = []
     var serverAddress: String { baseURL.host.map { "\($0):\(baseURL.port ?? 9091)" } ?? "" }
-    private lazy var httpSession = URLSession(configuration: Sniffer.configure(.ephemeral))
+    private lazy var httpSession = URLSession(configuration: Waffle.configure(.ephemeral))
     private var httpTask: Task<Void, Never>?
     private var ackTask: Task<Void, Never>?
     private var pendingAck: String?
@@ -32,15 +32,15 @@ final class SampleViewModel: ObservableObject {
     private let baseURL: URL
     private let api: APINetworkingManager
     private var request: AnyCancellable?
-    private var webSocket: SnifferWebSocket?
+    private var webSocket: WaffleWebSocket?
     private var webSocketTask: Task<Void, Never>?
-    private var socketIO: SnifferSocket?
+    private var socketIO: WaffleSocket?
     init() {
-        let host = ProcessInfo.processInfo.environment["SNIFFER_HOST"] ?? "127.0.0.1"
+        let host = ProcessInfo.processInfo.environment["WAFFLE_HOST"] ?? "127.0.0.1"
         let url = URL(string: "http://\(host):9091")!
         baseURL = url
-        Sniffer.start(appID: "dev.weiqi.sniffer.iossample", host: host)
-        api = APINetworkingManager(baseURL: url, configuration: Sniffer.configure(.default))
+        Waffle.start(appID: "dev.weiqi.waffle.iossample", host: host)
+        api = APINetworkingManager(baseURL: url, configuration: Waffle.configure(.default))
     }
 
     func fetchUser() {
@@ -94,7 +94,7 @@ final class SampleViewModel: ObservableObject {
         components.scheme = "ws"
         components.path = "/test/ws"
         guard let url = components.url else { return }
-        let socket = SnifferWebSocket(url: url)
+        let socket = WaffleWebSocket(url: url)
         webSocket = socket
         socket.resume()
         log("WebSocket connecting")
@@ -145,7 +145,7 @@ final class SampleViewModel: ObservableObject {
 
     func connectSocketIO() {
         socketIO?.disconnect()
-        let socket = SnifferSocketIO.socket(url: baseURL)
+        let socket = WaffleSocketIO.socket(url: baseURL)
         socketIO = socket
         for event in ["chat:new", "user:result"] {
             socket.on(event) { [weak self] values, _ in

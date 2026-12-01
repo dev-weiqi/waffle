@@ -10,7 +10,7 @@ From the repository root, start the built daemon:
 npm --prefix server/daemon start
 ```
 
-Open `client/ios-sample/SnifferIOSSample.xcodeproj`, select an iOS simulator, and run. Press an action to send a request. Opening the app does not consume mock sequence steps.
+Open `client/ios-sample/WaffleIOSSample.xcodeproj`, select an iOS simulator, and run. Press an action to send a request. Opening the app does not consume mock sequence steps.
 
 The Control deck uses the Android samples' four-column controls, a separately scrolling action area, a fixed Activity log, and system light/dark colors. Clear removes only the sample log.
 
@@ -20,6 +20,6 @@ The Control deck uses the Android samples' four-column controls, a separately sc
 | Socket.IO | Connect, Send, ACK, Req/Res, Disconnect |
 | Native WebSocket | Connect, Send, ACK, Disconnect |
 
-For a physical device, start the daemon with `SNIFFER_BIND=0.0.0.0` and set the scheme's `SNIFFER_HOST` variable to the Mac's LAN IP.
+For a physical device, start the daemon with `WAFFLE_BIND=0.0.0.0` and set the scheme's `WAFFLE_HOST` variable to the Mac's LAN IP.
 
 To integrate your own app, follow the [native iOS guide](../ios/README.md), including its Debug-only linking configuration.

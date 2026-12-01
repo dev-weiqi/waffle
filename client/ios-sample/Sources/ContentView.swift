@@ -4,20 +4,18 @@ struct ContentView: View {
     @StateObject private var model = SampleViewModel()
     @Environment(\.colorScheme) private var scheme
     private var dark: Bool { scheme == .dark }
-    private var background: Color { dark ? Color(red: 0.114, green: 0.114, blue: 0.149) : Color(red: 0.98, green: 0.98, blue: 0.992) }
-    private var panel: Color { dark ? Color(red: 0.141, green: 0.141, blue: 0.18) : .white }
-    private var accent: Color { dark ? Color(red: 0.714, green: 0.627, blue: 0.906) : Color(red: 0.376, green: 0.259, blue: 0.612) }
-    private var border: Color { dark ? Color(red: 0.22, green: 0.212, blue: 0.259) : Color(red: 0.898, green: 0.886, blue: 0.922) }
+    private var background: Color { dark ? Color(red: 32 / 255, green: 26 / 255, blue: 22 / 255) : Color(red: 248 / 255, green: 246 / 255, blue: 245 / 255) }
+    private var panel: Color { dark ? Color(red: 41 / 255, green: 33 / 255, blue: 28 / 255) : .white }
+    private var accent: Color { dark ? Color(red: 237 / 255, green: 183 / 255, blue: 110 / 255) : Color(red: 121 / 255, green: 80 / 255, blue: 47 / 255) }
+    private var border: Color { dark ? Color(red: 80 / 255, green: 65 / 255, blue: 53 / 255) : Color(red: 222 / 255, green: 214 / 255, blue: 210 / 255) }
 
     var body: some View {
         GeometryReader { geometry in
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    Text("⌁").font(.system(size: 20)).foregroundStyle(accent)
-                        .frame(width: 30, height: 30)
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent, lineWidth: 2))
+                    Image("waffle").resizable().frame(width: 30, height: 30).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Sniffer").font(.system(size: 20, weight: .bold))
+                        Text("Waffle").font(.system(size: 20, weight: .bold))
                         Text("iOS sample").font(.system(size: 11)).foregroundStyle(.secondary)
                     }
                     Spacer()

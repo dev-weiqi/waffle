@@ -35,7 +35,7 @@ final class BreakpointStore {
             completion(.resume(status: nil, headers: nil, body: nil))
             return
         }
-        SnifferRuntime.shared.report(hit)
+        WaffleRuntime.shared.report(hit)
     }
 
     func resolve(_ message: BreakpointResolveMessage) {

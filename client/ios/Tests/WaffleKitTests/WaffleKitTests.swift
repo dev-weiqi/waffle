@@ -1,9 +1,9 @@
 import Foundation
 import Network
 import XCTest
-@testable import SnifferKit
+@testable import WaffleKit
 
-final class SnifferKitTests: XCTestCase {
+final class WaffleKitTests: XCTestCase {
     override func tearDown() {
         RuleStore.shared.clear()
         BreakpointStore.shared.setConnected(false)
@@ -12,8 +12,8 @@ final class SnifferKitTests: XCTestCase {
     }
 
     func testConfigurationInstallsProtocolOnce() {
-        let configuration = Sniffer.configure(Sniffer.configure(.ephemeral))
-        let matches = configuration.protocolClasses?.filter(SnifferURLProtocol.isSnifferProtocolClass)
+        let configuration = Waffle.configure(Waffle.configure(.ephemeral))
+        let matches = configuration.protocolClasses?.filter(WaffleURLProtocol.isWaffleProtocolClass)
         XCTAssertEqual(matches?.count, 1)
     }
 
@@ -52,13 +52,13 @@ final class SnifferKitTests: XCTestCase {
         }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [OwnerURLProtocol.self]
-        let session = URLSession(configuration: Sniffer.configure(configuration))
+        let session = URLSession(configuration: Waffle.configure(configuration))
         defer { session.invalidateAndCancel() }
         for (query, expected) in [("?page=1", "page one"), ("?size=20&page=2", "page two"), ("?page=3", "end"), ("?page=1", "page one")] {
             let (data, _) = try await session.data(from: URL(string: "https://owner.invalid/items\(query)")!)
             XCTAssertEqual(String(decoding: data, as: UTF8.self), expected)
         }
-        SnifferRuntime.shared.handle(#"{"type":"mock-rules","http":[{"id":"one","urlPattern":"/items","queryParams":{"page":"1"}}],"socket":[]}"#)
+        WaffleRuntime.shared.handle(#"{"type":"mock-rules","http":[{"id":"one","urlPattern":"/items","queryParams":{"page":"1"}}],"socket":[]}"#)
         XCTAssertNil(RuleStore.shared.http(method: "GET", url: URL(string: "https://host/items?page=99")))
     }
 
@@ -99,7 +99,7 @@ final class SnifferKitTests: XCTestCase {
         RuleStore.shared.update(mocks: rules)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [OwnerURLProtocol.self]
-        let session = URLSession(configuration: Sniffer.configure(configuration))
+        let session = URLSession(configuration: Waffle.configure(configuration))
         defer { session.invalidateAndCancel() }
         OwnerURLProtocol.handler = { request in
             let stream = request.httpBodyStream ?? InputStream(data: request.httpBody ?? Data())
@@ -183,12 +183,12 @@ final class SnifferKitTests: XCTestCase {
         }
         listener.start(queue: .global())
         defer {
-            Sniffer.stop()
+            Waffle.stop()
             listener.cancel()
         }
         await fulfillment(of: [ready], timeout: 3)
         let port = try XCTUnwrap(listener.port)
-        SnifferRuntime.shared.start(appID: "body-test", host: "127.0.0.1", port: Int(port.rawValue), deviceName: "test")
+        WaffleRuntime.shared.start(appID: "body-test", host: "127.0.0.1", port: Int(port.rawValue), deviceName: "test")
 
         OwnerURLProtocol.handler = { request in
             let stream = request.httpBodyStream ?? InputStream(data: request.httpBody ?? Data())
@@ -208,7 +208,7 @@ final class SnifferKitTests: XCTestCase {
         }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [OwnerURLProtocol.self]
-        let session = URLSession(configuration: Sniffer.configure(configuration))
+        let session = URLSession(configuration: Waffle.configure(configuration))
         defer { session.invalidateAndCancel() }
         for item in cases {
             var request = URLRequest(url: URL(string: "https://owner.invalid/\(item.path)")!)
@@ -247,7 +247,7 @@ final class SnifferKitTests: XCTestCase {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpAdditionalHeaders = ["X-Owner": "kept"]
         configuration.protocolClasses = [OwnerURLProtocol.self]
-        let session = URLSession(configuration: Sniffer.configure(configuration))
+        let session = URLSession(configuration: Waffle.configure(configuration))
         let (data, response) = try await session.data(from: URL(string: "https://owner.invalid/test")!)
 
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 201)
@@ -261,12 +261,12 @@ final class SnifferKitTests: XCTestCase {
         let first = URLSessionConfiguration.ephemeral
         first.httpAdditionalHeaders = ["X-Owner": "first"]
         first.protocolClasses = [OwnerURLProtocol.self]
-        let firstSession = URLSession(configuration: Sniffer.configure(first))
+        let firstSession = URLSession(configuration: Waffle.configure(first))
 
         let second = URLSessionConfiguration.ephemeral
         second.httpAdditionalHeaders = ["X-Owner": "second"]
         second.protocolClasses = [OwnerURLProtocol.self]
-        let secondSession = URLSession(configuration: Sniffer.configure(second))
+        let secondSession = URLSession(configuration: Waffle.configure(second))
 
         let url = URL(string: "https://owner.invalid/test")!
         let (firstData, _) = try await firstSession.data(from: url)
@@ -284,7 +284,7 @@ final class SnifferKitTests: XCTestCase {
 
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [OwnerURLProtocol.self]
-        let session = URLSession(configuration: Sniffer.configure(configuration))
+        let session = URLSession(configuration: Waffle.configure(configuration))
         let (data, response) = try await session.data(from: URL(string: "https://owner.invalid/test")!)
 
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 202)
@@ -316,7 +316,7 @@ final class SnifferKitTests: XCTestCase {
             resumed.fulfill()
         }
 
-        SnifferRuntime.shared.handle("{malformed")
+        WaffleRuntime.shared.handle("{malformed")
 
         wait(for: [resumed], timeout: 0.1)
         XCTAssertNil(RuleStore.shared.http(method: "GET", url: URL(string: "https://owner.invalid/test")))

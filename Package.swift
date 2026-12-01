@@ -3,14 +3,14 @@
 import PackageDescription
 
 let package = Package(
-    name: "SnifferKit",
+    name: "WaffleKit",
     platforms: [
         .iOS(.v15),
         .macOS(.v13),
     ],
     products: [
-        .library(name: "SnifferKit", targets: ["SnifferKit"]),
-        .library(name: "SnifferSocketIO", targets: ["SnifferSocketIO"]),
+        .library(name: "WaffleKit", targets: ["WaffleKit"]),
+        .library(name: "WaffleSocketIO", targets: ["WaffleSocketIO"]),
     ],
     dependencies: [
         .package(
@@ -24,25 +24,25 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "SnifferKit",
-            path: "client/ios/Sources/SnifferKit"
+            name: "WaffleKit",
+            path: "client/ios/Sources/WaffleKit"
         ),
         .target(
-            name: "SnifferSocketIO",
+            name: "WaffleSocketIO",
             dependencies: [
-                "SnifferKit",
+                "WaffleKit",
                 .product(name: "SocketIO", package: "socket.io-client-swift"),
                 .product(name: "Starscream", package: "Starscream"),
             ],
-            path: "client/ios/Sources/SnifferSocketIO"
+            path: "client/ios/Sources/WaffleSocketIO"
         ),
         .testTarget(
-            name: "SnifferKitTests",
+            name: "WaffleKitTests",
             dependencies: [
-                "SnifferKit", "SnifferSocketIO",
+                "WaffleKit", "WaffleSocketIO",
                 .product(name: "SocketIO", package: "socket.io-client-swift"),
             ],
-            path: "client/ios/Tests/SnifferKitTests"
+            path: "client/ios/Tests/WaffleKitTests"
         ),
     ]
 )

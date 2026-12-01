@@ -9,7 +9,7 @@ English | [繁體中文](README.zh-TW.md)
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
 </p>
 
-Sniffer captures HTTP and Socket traffic from your debug app and lets you mock responses from a local UI or MCP client. The Kotlin Multiplatform and native iOS SDKs support OkHttp, Ktor Client, URLSession, Socket.IO, and WebSocket.
+Waffle captures HTTP and Socket traffic from your debug app and lets you mock responses from a local UI or MCP client. The Kotlin Multiplatform and native iOS SDKs support OkHttp, Ktor Client, URLSession, Socket.IO, and WebSocket.
 
 ![Waffle API traffic panel](docs/assets/waffle-api-preview.png)
 
@@ -113,14 +113,14 @@ builds: same API, empty implementation.
 
 | Client | Waffle artifact |
 | --- | --- |
-| OkHttp | `io.github.dev-weiqi.sniffer:okhttp` |
-| Ktor Client | `io.github.dev-weiqi.sniffer:ktor` |
-| Socket.IO | `io.github.dev-weiqi.sniffer:socketio` |
-| Ktor WebSocket | `io.github.dev-weiqi.sniffer:ktor-ws` |
-| Native iOS HTTP and WebSocket | Swift Package product `SnifferKit` |
-| Native iOS Socket.IO | Swift Package product `SnifferSocketIO` |
+| OkHttp | `io.github.dev-weiqi.waffle:okhttp` |
+| Ktor Client | `io.github.dev-weiqi.waffle:ktor` |
+| Socket.IO | `io.github.dev-weiqi.waffle:socketio` |
+| Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
+| Native iOS HTTP and WebSocket | Swift Package product `WaffleKit` |
+| Native iOS Socket.IO | Swift Package product `WaffleSocketIO` |
 
-Native iOS: link `SnifferKit` and `SnifferSocketIO` only in **Debug**. Exclude both from **AdHoc / Release** and guard imports and integration code with `#if DEBUG`. See the [Debug build requirements](client/ios/README.md#debug-builds-only); the Swift package has no noop variant.
+Native iOS: link `WaffleKit` and `WaffleSocketIO` only in **Debug**. Exclude both from **AdHoc / Release** and guard imports and integration code with `#if DEBUG`. See the [Debug build requirements](client/ios/README.md#debug-builds-only); the Swift package has no noop variant.
 
 See [`client/ios/README.md`](client/ios/README.md) for native iOS integration with HTTP, Socket.IO, and `URLSessionWebSocketTask`.
 

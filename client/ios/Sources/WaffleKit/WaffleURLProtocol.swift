@@ -1,18 +1,18 @@
 import Foundation
 
-class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendable {
-    private static let handledKey = "SnifferURLProtocolHandled"
+class WaffleURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendable {
+    private static let handledKey = "WaffleURLProtocolHandled"
     private static let configurationLock = NSLock()
     private static var forwardingConfigurations: [ObjectIdentifier: URLSessionConfiguration] = [:]
     private static var nextProtocolSlot = 0
     // ponytail: eight configured sessions; add slots if needed, while overflow skips interception to preserve owner behavior.
     private static let protocolSlots: [AnyClass] = [
-        SnifferURLProtocol0.self, SnifferURLProtocol1.self, SnifferURLProtocol2.self, SnifferURLProtocol3.self,
-        SnifferURLProtocol4.self, SnifferURLProtocol5.self, SnifferURLProtocol6.self, SnifferURLProtocol7.self,
+        WaffleURLProtocol0.self, WaffleURLProtocol1.self, WaffleURLProtocol2.self, WaffleURLProtocol3.self,
+        WaffleURLProtocol4.self, WaffleURLProtocol5.self, WaffleURLProtocol6.self, WaffleURLProtocol7.self,
     ]
 
     private let stateLock = NSRecursiveLock()
-    private let mockQueue = DispatchQueue(label: "dev.weiqi.sniffer.mock")
+    private let mockQueue = DispatchQueue(label: "dev.weiqi.waffle.mock")
     private var stopped = false
     private var dataTask: URLSessionDataTask?
     private var session: URLSession?
@@ -47,18 +47,18 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
         }
     }
 
-    static func isSnifferProtocolClass(_ candidate: AnyClass) -> Bool {
+    static func isWaffleProtocolClass(_ candidate: AnyClass) -> Bool {
         var current: AnyClass? = candidate
         while let type = current {
-            if ObjectIdentifier(type) == ObjectIdentifier(SnifferURLProtocol.self) { return true }
+            if ObjectIdentifier(type) == ObjectIdentifier(WaffleURLProtocol.self) { return true }
             current = class_getSuperclass(type)
         }
         return false
     }
 
     private func makeForwardingConfiguration() -> URLSessionConfiguration {
-        SnifferURLProtocol.configurationLock.withLock {
-            (SnifferURLProtocol.forwardingConfigurations[ObjectIdentifier(type(of: self))]?.copy() as? URLSessionConfiguration) ?? .ephemeral
+        WaffleURLProtocol.configurationLock.withLock {
+            (WaffleURLProtocol.forwardingConfigurations[ObjectIdentifier(type(of: self))]?.copy() as? URLSessionConfiguration) ?? .ephemeral
         }
     }
 
@@ -77,7 +77,7 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
             mimeType: request.value(forHTTPHeaderField: "Content-Type")
         )
 
-        SnifferRuntime.shared.report(HTTPRequestMessage(
+        WaffleRuntime.shared.report(HTTPRequestMessage(
             id: id,
             method: method,
             url: request.url?.absoluteString ?? "",
@@ -93,8 +93,8 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
             body: requestBody.truncated || requestBody.base64 ? nil : requestBody.text
         )
         if let rule, rule.sequenceExhausted {
-            failSafely(NSError(domain: "dev.weiqi.sniffer.sequence", code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Sniffer mock sequence exhausted"]))
+            failSafely(NSError(domain: "dev.weiqi.waffle.sequence", code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "Waffle mock sequence exhausted"]))
             return
         }
         if let rule, !rule.delayOnly {
@@ -205,7 +205,7 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
     private func startRealRequest() {
         let configuration = makeForwardingConfiguration()
         configuration.protocolClasses = (configuration.protocolClasses ?? []).filter {
-            !SnifferURLProtocol.isSnifferProtocolClass($0)
+            !WaffleURLProtocol.isWaffleProtocolClass($0)
         }
         let delegateQueue = OperationQueue()
         delegateQueue.maxConcurrentOperationCount = 1
@@ -314,9 +314,9 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
         guard !isStopped, let response else { return }
         guard case let .resume(status, editedHeaders, body) = resolution else {
             client?.urlProtocol(self, didFailWithError: NSError(
-                domain: "dev.weiqi.sniffer.breakpoint",
+                domain: "dev.weiqi.waffle.breakpoint",
                 code: 1,
-                userInfo: [NSLocalizedDescriptionKey: "Sniffer breakpoint aborted"]
+                userInfo: [NSLocalizedDescriptionKey: "Waffle breakpoint aborted"]
             ))
             return
         }
@@ -347,7 +347,7 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
             totalSize: bodySize ?? data.count,
             mimeType: response?.mimeType
         )
-        SnifferRuntime.shared.report(HTTPResponseMessage(
+        WaffleRuntime.shared.report(HTTPResponseMessage(
             id: id,
             status: response?.statusCode ?? 0,
             headers: response.map(headers(from:)) ?? [:],
@@ -374,11 +374,11 @@ class SnifferURLProtocol: URLProtocol, URLSessionDataDelegate, @unchecked Sendab
     }
 }
 
-private final class SnifferURLProtocol0: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol1: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol2: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol3: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol4: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol5: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol6: SnifferURLProtocol, @unchecked Sendable {}
-private final class SnifferURLProtocol7: SnifferURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol0: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol1: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol2: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol3: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol4: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol5: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol6: WaffleURLProtocol, @unchecked Sendable {}
+private final class WaffleURLProtocol7: WaffleURLProtocol, @unchecked Sendable {}

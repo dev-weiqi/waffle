@@ -1,7 +1,7 @@
 import Foundation
 
 @_spi(Plugin)
-public struct SnifferPluginSocketRule: Sendable {
+public struct WafflePluginSocketRule: Sendable {
     public let ackPayload: String
     public let delayMs: Int
     public let pushEvent: String?
@@ -9,10 +9,10 @@ public struct SnifferPluginSocketRule: Sendable {
 }
 
 @_spi(Plugin)
-public enum SnifferPlugin {
-    public static func socketRule(transport: String, event: String, payload: String? = nil) -> SnifferPluginSocketRule? {
+public enum WafflePlugin {
+    public static func socketRule(transport: String, event: String, payload: String? = nil) -> WafflePluginSocketRule? {
         RuleStore.shared.socket(transport: transport, event: event, payload: payload).map {
-            SnifferPluginSocketRule(
+            WafflePluginSocketRule(
                 ackPayload: $0.ackPayload,
                 delayMs: $0.delayMs,
                 pushEvent: $0.pushEvent,
@@ -29,11 +29,11 @@ public enum SnifferPlugin {
         connectionID: String,
         handler: @escaping (String, String) -> Void
     ) {
-        SnifferRuntime.shared.registerPushHandler(connectionID, handler: handler)
+        WaffleRuntime.shared.registerPushHandler(connectionID, handler: handler)
     }
 
     public static func unregisterPushHandler(connectionID: String) {
-        SnifferRuntime.shared.unregisterPushHandler(connectionID)
+        WaffleRuntime.shared.unregisterPushHandler(connectionID)
     }
 
     public static func reportSocketStatus(
@@ -42,7 +42,7 @@ public enum SnifferPlugin {
         url: String,
         status: String
     ) {
-        SnifferRuntime.shared.report(SocketStatusMessage(
+        WaffleRuntime.shared.report(SocketStatusMessage(
             connectionId: connectionID,
             transport: transport,
             url: url,
@@ -61,7 +61,7 @@ public enum SnifferPlugin {
         mocked: Bool,
         label: String? = nil
     ) {
-        SnifferRuntime.shared.report(SocketEventMessage(
+        WaffleRuntime.shared.report(SocketEventMessage(
             id: id,
             connectionId: connectionID,
             transport: transport,
@@ -75,7 +75,7 @@ public enum SnifferPlugin {
     }
 
     public static func reportSocketAck(id: String, payload: String?, mocked: Bool) {
-        SnifferRuntime.shared.report(SocketAckMessage(
+        WaffleRuntime.shared.report(SocketAckMessage(
             id: id,
             payload: payload,
             mocked: mocked,

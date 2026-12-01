@@ -1,10 +1,10 @@
 import Foundation
 
-final class SnifferRuntime {
-    static let shared = SnifferRuntime()
+final class WaffleRuntime {
+    static let shared = WaffleRuntime()
 
     private let lock = NSLock()
-    private var connection: SnifferConnection?
+    private var connection: WaffleConnection?
     private var pushHandlers: [String: (String, String) -> Void] = [:]
     private var liveConnections: [String: SocketStatusMessage] = [:]
 
@@ -15,7 +15,7 @@ final class SnifferRuntime {
         defer { lock.unlock() }
         guard connection == nil else { return }
 
-        let connection = SnifferConnection(
+        let connection = WaffleConnection(
             appID: appID,
             host: host,
             port: port,
@@ -37,8 +37,8 @@ final class SnifferRuntime {
         connection?.stop()
     }
 
-    func report(_ message: any SnifferDeviceMessage) {
-        let connection = lock.withLock { () -> SnifferConnection? in
+    func report(_ message: any WaffleDeviceMessage) {
+        let connection = lock.withLock { () -> WaffleConnection? in
             if let status = message as? SocketStatusMessage {
                 if status.status == "connected" {
                     liveConnections[status.connectionId] = status

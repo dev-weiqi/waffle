@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import SnifferKit
+@testable import WaffleKit
 
 final class TimedMockTests: XCTestCase {
     private let url = URL(string: "https://mock.invalid/timed")!
@@ -57,7 +57,7 @@ final class TimedMockTests: XCTestCase {
     func testSequenceStopDoesNotFallThroughToNetwork() async throws {
         try install(["sequence": ["steps": [["body": "only"]], "onExhausted": "stop"]])
         let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [SnifferURLProtocol.self]
+        config.protocolClasses = [WaffleURLProtocol.self]
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
         let (data, _) = try await session.data(from: url)
@@ -65,14 +65,14 @@ final class TimedMockTests: XCTestCase {
         do {
             _ = try await session.data(from: url)
             XCTFail("Exhausted mock must fail without contacting mock.invalid")
-        } catch { XCTAssertEqual((error as NSError).domain, "dev.weiqi.sniffer.sequence") }
+        } catch { XCTAssertEqual((error as NSError).domain, "dev.weiqi.waffle.sequence") }
     }
 
     func testSSEFramesTimingAndHeadersThroughURLSession() async throws {
         try install(["headers": ["Content-Length": "999", "Transfer-Encoding": "chunked", "Content-Type": "application/json"],
             "sse": ["events": [["data": "a\r\nb", "event": "update", "id": "1", "retry": 50, "delayMs": 70], ["data": "end", "delayMs": 70]]]])
         let config = URLSessionConfiguration.ephemeral
-        config.protocolClasses = [SnifferURLProtocol.self]
+        config.protocolClasses = [WaffleURLProtocol.self]
         let session = URLSession(configuration: config)
         defer { session.invalidateAndCancel() }
         let start = Date()
@@ -95,7 +95,7 @@ final class TimedMockTests: XCTestCase {
                 XCTAssertEqual((error as? URLError)?.code, .networkConnectionLost)
                 finished.fulfill()
             })
-            let loader = SnifferURLProtocol(request: URLRequest(url: url), cachedResponse: nil, client: client)
+            let loader = WaffleURLProtocol(request: URLRequest(url: url), cachedResponse: nil, client: client)
             loader.startLoading()
             wait(for: [frame], timeout: 1)
             if ending == "open" { loader.stopLoading() }
@@ -106,7 +106,7 @@ final class TimedMockTests: XCTestCase {
         let late = expectation(description: "cancelled stream has no callbacks")
         late.isInverted = true
         let client = MockProtocolClient(onData: { _ in late.fulfill() }, onFinish: { _ in late.fulfill() })
-        let loader = SnifferURLProtocol(request: URLRequest(url: url), cachedResponse: nil, client: client)
+        let loader = WaffleURLProtocol(request: URLRequest(url: url), cachedResponse: nil, client: client)
         loader.startLoading()
         loader.stopLoading()
         wait(for: [late], timeout: 0.1)

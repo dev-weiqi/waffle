@@ -1,13 +1,13 @@
 import Foundation
 
-final class SnifferConnection: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
+final class WaffleConnection: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
     private let appID: String
     private let host: String
     private let port: Int
     private let deviceName: String
     private let onMessage: (String) -> Void
     private let onConnection: (Bool) -> Void
-    private let queue = DispatchQueue(label: "dev.weiqi.sniffer.connection")
+    private let queue = DispatchQueue(label: "dev.weiqi.waffle.connection")
 
     private var session: URLSession?
     private var socket: URLSessionWebSocketTask?
@@ -153,7 +153,7 @@ private struct HelloMessage: Encodable {
     let deviceName: String
     let platform = "ios"
     let appId: String
-    let sdkVersion = "0.7.2"
+    let sdkVersion = "1.0.0"
     let capabilities = ["mock-observability", "http-sequences", "http-sse-mocks", "http", "http-query-mocks", "http-body-mocks", "socket-payload-mocks", "breakpoint", "ktor-ws", "socketio"]
 
     var json: String {

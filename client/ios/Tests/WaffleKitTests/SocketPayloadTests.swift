@@ -1,8 +1,8 @@
 import Foundation
 import XCTest
-import SnifferSocketIO
+import WaffleSocketIO
 import SocketIO
-@testable import SnifferKit
+@testable import WaffleKit
 
 final class SocketPayloadTests: XCTestCase {
     override func tearDown() {
@@ -63,7 +63,7 @@ final class SocketPayloadTests: XCTestCase {
         let manager = SocketManager(socketURL: URL(string: "http://127.0.0.1:1")!)
         let delegate = manager.defaultSocket
         delegate.didConnect(toNamespace: "/", payload: nil)
-        let socket = SnifferSocketIO.wrap(delegate)
+        let socket = WaffleSocketIO.wrap(delegate)
         let ack = expectation(description: "page one ack")
         socket.emitWithAck("items", ["page": 1]).timingOut(after: 1) { values in
             XCTAssertEqual(values.first as? Int, 1)
@@ -92,7 +92,7 @@ final class SocketPayloadTests: XCTestCase {
             ["id": "one", "transport": "ktor-ws", "event": "items", "payloadMatch": #"{"page":1}"#, "ackPayload": "one"],
             ["id": "two", "transport": "ktor-ws", "event": "items", "payloadMatch": #"{"page":2}"#, "ackPayload": "two"],
         ])
-        let socket = SnifferWebSocket(url: URL(string: "ws://127.0.0.1:1")!)
+        let socket = WaffleWebSocket(url: URL(string: "ws://127.0.0.1:1")!)
         defer { socket.cancel() }
         for (page, expected) in [(1, "one"), (2, "two"), (3, "end"), (1, "one")] {
             try await socket.send(.string("{\"type\":\"items\",\"page\":\(page)}"))

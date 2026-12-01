@@ -85,7 +85,7 @@ final class RuleStore {
 
     private func reportHit(_ ruleId: String, stepIndex: Int?) {
         guard let revision else { return }
-        SnifferRuntime.shared.report(MockHitMessage(ruleId: ruleId, revision: revision,
+        WaffleRuntime.shared.report(MockHitMessage(ruleId: ruleId, revision: revision,
             timestamp: nowMillis(), stepIndex: stepIndex))
     }
 

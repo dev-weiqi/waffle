@@ -2,26 +2,26 @@ English | [繁體中文](README.zh-TW.md)
 
 # Native iOS integration
 
-Add the Swift package to a debug app, start the SDK, and connect your networking clients to inspect traffic and configure mocks in Sniffer. To try it first, run the [iOS sample](../ios-sample/README.md).
+Add the Swift package to a debug app, start the SDK, and connect your networking clients to inspect traffic and configure mocks in Waffle. To try it first, run the [iOS sample](../ios-sample/README.md).
 
 Choose the product for your networking client:
 
 | Product | Integration |
 | --- | --- |
-| `SnifferKit` | Apple `Foundation.URLSession` HTTP and `URLSessionWebSocketTask` |
-| `SnifferSocketIO` | `Socket.IO Client Swift` traffic |
+| `WaffleKit` | Apple `Foundation.URLSession` HTTP and `URLSessionWebSocketTask` |
+| `WaffleSocketIO` | `Socket.IO Client Swift` traffic |
 
-In Xcode, select **File > Add Package Dependencies**, enter `https://github.com/dev-weiqi/sniffer.git`, and select the `ios` branch. Link `SnifferKit` for HTTP and `SnifferSocketIO` for Socket.IO.
+In Xcode, select **File > Add Package Dependencies**, enter `https://github.com/dev-weiqi/waffle.git`, and select the `ios` branch. Link `WaffleKit` for HTTP and `WaffleSocketIO` for Socket.IO.
 
 For a local checkout, select **File > Add Local Package** and choose the repository root containing `Package.swift`.
 
-`ios/0.7.2` preserves the 0.7.2 snapshot. Integrations tracking the `ios` branch can receive newer features by updating package versions in Xcode, including HTTP query/body conditions and Socket payload matching.
+The Git tag `ios/1.0.0` pins the native SDK source for Waffle 1.0.0. Use its commit SHA in Xcode to pin that revision.
 
 ## Debug builds only
 
-Link `SnifferKit` and `SnifferSocketIO` only in Debug; exclude them from AdHoc and Release. The Swift package has no noop variant. Neither `#if DEBUG` nor Do Not Embed removes package linkage.
+Link `WaffleKit` and `WaffleSocketIO` only in Debug; exclude them from AdHoc and Release. The Swift package has no noop variant. Neither `#if DEBUG` nor Do Not Embed removes package linkage.
 
-Guard Sniffer imports and integration code with `#if DEBUG`, and enable `DEBUG` only in the Debug configuration. Apply the same restriction if your project uses `DEVELOPMENT`. Keep the original networking implementation outside Debug and Sniffer types out of shared interfaces. The Socket.IO and WebSocket examples below are for Debug only. See [Security](#security) for linking configuration and archive checks.
+Guard Waffle imports and integration code with `#if DEBUG`, and enable `DEBUG` only in the Debug configuration. Apply the same restriction if your project uses `DEVELOPMENT`. Keep the original networking implementation outside Debug and Waffle types out of shared interfaces. The Socket.IO and WebSocket examples below are for Debug only. See [Security](#security) for linking configuration and archive checks.
 
 ## Start the SDK
 
@@ -29,29 +29,29 @@ Start once before creating HTTP or socket clients:
 
 ```swift
 #if DEBUG
-import SnifferKit
+import WaffleKit
 #endif
 
 #if DEBUG
-Sniffer.start(appID: Bundle.main.bundleIdentifier ?? "com.example.app")
+Waffle.start(appID: Bundle.main.bundleIdentifier ?? "com.example.app")
 #endif
 ```
 
-The simulator connects to `127.0.0.1:9091` by default. On a physical device, start the daemon with `SNIFFER_BIND=0.0.0.0` and set `SNIFFER_HOST` in the Xcode scheme to the Mac's LAN IP. `SNIFFER_PORT` overrides port `9091`.
+The simulator connects to `127.0.0.1:9091` by default. On a physical device, start the daemon with `WAFFLE_BIND=0.0.0.0` and set `WAFFLE_HOST` in the Xcode scheme to the Mac's LAN IP. `WAFFLE_PORT` overrides port `9091`.
 
 ## HTTP with URLSession
 
-HTTP uses Apple Foundation without a third-party networking dependency. Pass the app's `URLSessionConfiguration` through `Sniffer.configure` before creating the session:
+HTTP uses Apple Foundation without a third-party networking dependency. Pass the app's `URLSessionConfiguration` through `Waffle.configure` before creating the session:
 
 ```swift
 import Foundation
 #if DEBUG
-import SnifferKit
+import WaffleKit
 #endif
 
 let configuration = URLSessionConfiguration.default
 #if DEBUG
-Sniffer.configure(configuration)
+Waffle.configure(configuration)
 #endif
 let session = URLSession(configuration: configuration)
 ```
@@ -64,11 +64,11 @@ The package integrates `Socket.IO Client Swift`. Wrap the existing `SocketIOClie
 
 ```swift
 import SocketIO
-import SnifferSocketIO
+import WaffleSocketIO
 
 let manager = SocketManager(socketURL: socketURL, config: socketConfig)
 let rawSocket = manager.socket(forNamespace: namespace)
-let socket = SnifferSocketIO.wrap(rawSocket, url: socketURL.absoluteString)
+let socket = WaffleSocketIO.wrap(rawSocket, url: socketURL.absoluteString)
 
 socket.on("chat:new") { values, ack in
     // Existing handler
@@ -80,23 +80,23 @@ socket.emitWithAck("chat:send", "hello").timingOut(after: 5) { values in
 }
 ```
 
-Keep the `SocketManager` alive for as long as the socket is used. Socket.IO inspection, ack mocks, event-reply mocks, labels, and daemon push events run through `SnifferSocket`.
+Keep the `SocketManager` alive for as long as the socket is used. Socket.IO inspection, ack mocks, event-reply mocks, labels, and daemon push events run through `WaffleSocket`.
 
 For new code, the SDK can create and retain the manager:
 
 ```swift
-let socket = SnifferSocketIO.socket(url: socketURL, config: socketConfig)
+let socket = WaffleSocketIO.socket(url: socketURL, config: socketConfig)
 socket.connect()
 ```
 
 ## Native WebSocket
 
-For code based on `URLSessionWebSocketTask`, create `SnifferWebSocket` instead:
+For code based on `URLSessionWebSocketTask`, create `WaffleWebSocket` instead:
 
 ```swift
-import SnifferKit
+import WaffleKit
 
-let socket = SnifferWebSocket(url: webSocketURL)
+let socket = WaffleWebSocket(url: webSocketURL)
 socket.resume()
 
 Task {
@@ -110,7 +110,7 @@ Call `socket.cancel()` when the owner closes the connection. Native WebSocket in
 
 ## Failure behavior
 
-Sniffer preserves the app's original networking behavior for unsupported traffic and SDK failures. Malformed rule messages and daemon disconnects clear the affected active rules. Explicitly matched mocks, delays, and armed breakpoints change traffic as configured.
+Waffle preserves the app's original networking behavior for unsupported traffic and SDK failures. Malformed rule messages and daemon disconnects clear the affected active rules. Explicitly matched mocks, delays, and armed breakpoints change traffic as configured.
 
 ## Verification workflows on the iOS branch
 
@@ -139,24 +139,24 @@ HTTP endpoint or iOS-only MCP tool is required. See [MCP workflows](../../server
 
 ## Security
 
-Use the configuration and archive checks below to keep Sniffer out of production builds. For data masking and daemon access limits, see [MCP security](../../server/daemon/MCP.md#security).
+Use the configuration and archive checks below to keep Waffle out of production builds. For data masking and daemon access limits, see [MCP security](../../server/daemon/MCP.md#security).
 
 ### Xcode configuration
 
-This setup was tested with `SnifferKit.o`. The package builds in every configuration, but only Debug links it into the app.
+This setup was tested with `WaffleKit.o`. The package builds in every configuration, but only Debug links it into the app.
 
-1. Remove `SnifferKit` from the app target's Build Phases > Link Binary With Libraries.
-2. Add a `PBXTargetDependency` in the project file with `productRef` pointing to the SnifferKit package product, and include it in the app target's `dependencies`. Confirm SnifferKit appears in Target Dependencies. Removing only the Frameworks entry or changing `packageProductDependencies` can still allow automatic linking.
-3. Add `"$(BUILT_PRODUCTS_DIR)/SnifferKit.o"` to Other Linker Flags for Debug only, preserving existing flags and `$(inherited)`. AdHoc and Release must not inherit this path.
+1. Remove `WaffleKit` from the app target's Build Phases > Link Binary With Libraries.
+2. Add a `PBXTargetDependency` in the project file with `productRef` pointing to the WaffleKit package product, and include it in the app target's `dependencies`. Confirm WaffleKit appears in Target Dependencies. Removing only the Frameworks entry or changing `packageProductDependencies` can still allow automatic linking.
+3. Add `"$(BUILT_PRODUCTS_DIR)/WaffleKit.o"` to Other Linker Flags for Debug only, preserving existing flags and `$(inherited)`. AdHoc and Release must not inherit this path.
 
-Do not add SnifferKit back through General > Frameworks: AdHoc and Release will link it again without a build error. Clean after applying this setup and after SDK updates, since object file changes may not trigger relinking.
+Do not add WaffleKit back through General > Frameworks: AdHoc and Release will link it again without a build error. Clean after applying this setup and after SDK updates, since object file changes may not trigger relinking.
 
 ### Verification
 
 Verify API and socket traffic in Debug, then archive AdHoc and Release separately. Run this command on the app executable and confirm that `nm` reports no errors and the count is `0`:
 
 ```bash
-nm -U /path/to/App.app/App | grep -c '10SnifferKit'
+nm -U /path/to/App.app/App | grep -c '10WaffleKit'
 ```
 
-If symbols have been stripped, also check the linker inputs or Link Map. This test covered SnifferKit only; verify `SnifferSocketIO` and its dependencies separately.
+If symbols have been stripped, also check the linker inputs or Link Map. This test covered WaffleKit only; verify `WaffleSocketIO` and its dependencies separately.

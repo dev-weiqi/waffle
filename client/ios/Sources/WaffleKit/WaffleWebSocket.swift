@@ -1,6 +1,6 @@
 import Foundation
 
-public final class SnifferWebSocket: @unchecked Sendable {
+public final class WaffleWebSocket: @unchecked Sendable {
     private let task: URLSessionWebSocketTask
     private let inbox = WebSocketInbox()
     private let lock = NSLock()
@@ -22,7 +22,7 @@ public final class SnifferWebSocket: @unchecked Sendable {
         }
         guard shouldStart else { return }
 
-        SnifferRuntime.shared.registerPushHandler(connectionID) { [weak self] event, payload in
+        WaffleRuntime.shared.registerPushHandler(connectionID) { [weak self] event, payload in
             self?.inject(event: event, payload: payload)
         }
         task.resume()
@@ -41,7 +41,7 @@ public final class SnifferWebSocket: @unchecked Sendable {
         receivePump?.cancel()
         task.cancel(with: closeCode, reason: reason)
         Task { await inbox.finish(URLError(.cancelled)) }
-        SnifferRuntime.shared.unregisterPushHandler(connectionID)
+        WaffleRuntime.shared.unregisterPushHandler(connectionID)
         if wasRunning { reportStatus("disconnected") }
     }
 
@@ -86,7 +86,7 @@ public final class SnifferWebSocket: @unchecked Sendable {
                 defer { running = false }
                 return running
             }
-            SnifferRuntime.shared.unregisterPushHandler(connectionID)
+            WaffleRuntime.shared.unregisterPushHandler(connectionID)
             if wasRunning { reportStatus("disconnected") }
         }
     }
@@ -97,7 +97,7 @@ public final class SnifferWebSocket: @unchecked Sendable {
     }
 
     private func reportStatus(_ status: String) {
-        SnifferRuntime.shared.report(SocketStatusMessage(
+        WaffleRuntime.shared.report(SocketStatusMessage(
             connectionId: connectionID,
             transport: "ktor-ws",
             url: url,
@@ -107,7 +107,7 @@ public final class SnifferWebSocket: @unchecked Sendable {
     }
 
     private func reportEvent(direction: String, event: String, payload: String, mocked: Bool) {
-        SnifferRuntime.shared.report(SocketEventMessage(
+        WaffleRuntime.shared.report(SocketEventMessage(
             id: UUID().uuidString,
             connectionId: connectionID,
             transport: "ktor-ws",

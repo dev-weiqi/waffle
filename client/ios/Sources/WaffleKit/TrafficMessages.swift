@@ -1,8 +1,8 @@
 import Foundation
 
-protocol SnifferDeviceMessage: Encodable {}
+protocol WaffleDeviceMessage: Encodable {}
 
-struct HTTPRequestMessage: SnifferDeviceMessage {
+struct HTTPRequestMessage: WaffleDeviceMessage {
     let type = "http-request"
     let id: String
     let method: String
@@ -15,7 +15,7 @@ struct HTTPRequestMessage: SnifferDeviceMessage {
     let timestamp: Int64
 }
 
-struct HTTPResponseMessage: SnifferDeviceMessage {
+struct HTTPResponseMessage: WaffleDeviceMessage {
     let type = "http-response"
     let id: String
     let status: Int
@@ -31,7 +31,7 @@ struct HTTPResponseMessage: SnifferDeviceMessage {
     let delayedMs: Int
 }
 
-struct SocketStatusMessage: SnifferDeviceMessage {
+struct SocketStatusMessage: WaffleDeviceMessage {
     let type = "socket-status"
     let connectionId: String
     let transport: String
@@ -40,7 +40,7 @@ struct SocketStatusMessage: SnifferDeviceMessage {
     let timestamp: Int64
 }
 
-struct SocketEventMessage: SnifferDeviceMessage {
+struct SocketEventMessage: WaffleDeviceMessage {
     let type = "socket-event"
     let id: String
     let connectionId: String
@@ -53,7 +53,7 @@ struct SocketEventMessage: SnifferDeviceMessage {
     let label: String?
 }
 
-struct SocketAckMessage: SnifferDeviceMessage {
+struct SocketAckMessage: WaffleDeviceMessage {
     let type = "socket-ack"
     let id: String
     let payload: String?
@@ -61,7 +61,7 @@ struct SocketAckMessage: SnifferDeviceMessage {
     let timestamp: Int64
 }
 
-struct BreakpointHitMessage: SnifferDeviceMessage {
+struct BreakpointHitMessage: WaffleDeviceMessage {
     let type = "breakpoint-hit"
     let id: String
     let ruleId: String
@@ -128,12 +128,12 @@ func nowMillis() -> Int64 {
     Int64(Date().timeIntervalSince1970 * 1_000)
 }
 
-struct MockRulesAppliedMessage: SnifferDeviceMessage {
+struct MockRulesAppliedMessage: WaffleDeviceMessage {
     let type = "mock-rules-applied"
     let revision: String
 }
 
-struct MockHitMessage: SnifferDeviceMessage {
+struct MockHitMessage: WaffleDeviceMessage {
     let type = "mock-hit"
     let ruleId: String
     let revision: String

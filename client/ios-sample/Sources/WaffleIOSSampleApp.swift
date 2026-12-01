@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct SnifferIOSSampleApp: App {
+struct WaffleIOSSampleApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
