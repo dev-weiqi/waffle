@@ -785,7 +785,7 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
 .mock-response > .rule-tabs { margin-bottom: 0; }
 .mocks-detail .condition-panel { min-height: 186px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--bg-alt) 40%, var(--bg-panel)); }
 .mock-identity .rule-name-row { margin: 0; }
-.mock-identity button.star-btn { position: static; flex: none; }
+.mock-identity button.star-btn { position: relative; inset: auto; flex: none; }
 .mocks-detail .condition-tabs { align-self: flex-start; gap: 14px; padding: 0; margin-bottom: 4px; }
 .mocks-detail .condition-tabs button {
   padding: 5px 0 7px; border-radius: 0; background: transparent;
