@@ -1,8 +1,8 @@
 [English](GUIDE.md) | 繁體中文
 
-# Sniffer
+# Waffle
 
-使用 Sniffer 查看偵錯版 App 的 HTTP 與 Socket 流量、建立模擬回應，並確認 SDK 命中了哪些規則。
+使用 Waffle 查看偵錯版 App 的 HTTP 與 Socket 流量、建立模擬回應，並確認 SDK 命中了哪些規則。
 
 ```
 ┌─────────────────────┐         ws://host:9091/device        ┌──────────────────────┐
@@ -45,8 +45,8 @@ cd client && ./gradlew :sample-cmp:installDebug
 
 # Compose Multiplatform sample, iOS simulator (no Xcode project needed)
 cd client/sample-cmp/ios && ./build-sim.sh
-xcrun simctl boot "iPhone 17" && xcrun simctl install booted build/SnifferCmpSample.app
-xcrun simctl launch booted dev.weiqi.sniffer.samplecmp.ios   # open the sample, then choose an action
+xcrun simctl boot "iPhone 17" && xcrun simctl install booted build/WaffleCmpSample.app
+xcrun simctl launch booted dev.weiqi.waffle.samplecmp.ios   # open the sample, then choose an action
 ```
 
 ## 整合 SDK
@@ -54,16 +54,16 @@ xcrun simctl launch booted dev.weiqi.sniffer.samplecmp.ios   # open the sample, 
 先依 [README](../README.zh-TW.md#加入-sdk) 整合 SDK。連線行為與執行時覆寫設定如下。
 
 * SDK 每 3 秒重新連線一次，背景服務未執行時會靜默重試，離線時最多暫存 1000 筆訊息。
-* iOS 實機可直接透過 USB 連到背景服務，不需設定，也可用 `Sniffer.start(appId = ..., host = "<Mac LAN IP>")` 透過 Wi-Fi 連線。
+* iOS 實機可直接透過 USB 連到背景服務，不需設定，也可用 `Waffle.start(appId = ..., host = "<Mac LAN IP>")` 透過 Wi-Fi 連線。
 * 可在執行時覆寫設定，不必重新建置。優先順序為覆寫值 ＞ `start()` 參數 ＞ 預設值。
 
 ```bash
 # Android: debug.* properties are settable without root; restart the app afterwards
-adb shell setprop debug.sniffer.port 9092
-adb shell setprop debug.sniffer.host 192.168.1.20
+adb shell setprop debug.waffle.port 9092
+adb shell setprop debug.waffle.host 192.168.1.20
 
-# iOS: SNIFFER_HOST / SNIFFER_PORT in the Xcode scheme's environment variables
-# JVM: -Dsniffer.port=9092 or SNIFFER_PORT=9092
+# iOS: WAFFLE_HOST / WAFFLE_PORT in the Xcode scheme's environment variables
+# JVM: -Dwaffle.port=9092 or WAFFLE_PORT=9092
 # daemon: PORT=9092 npm start
 ```
 
@@ -113,12 +113,12 @@ adb shell setprop debug.sniffer.host 192.168.1.20
 * **介面只顯示純文字**：執行 `cd server/ui && npm run build`，再重新整理。
 * **缺少 HTTPS 內容**：攔截發生在 TLS 之前，不需要憑證。可能是用戶端實例未安裝外掛。
 * **SSE／串流**：101 協定升級回應會原樣通過。`text/event-stream` 內容會隨 App 讀取而擷取，但 ktor 的 `client.sse { }` 呼叫只記錄狀態與標頭。
-* **重新啟動後紀錄消失**：流量只儲存在記憶體（最多 2000 筆訊息），模擬規則則保存在 `~/.sniffer/mocks.json`。
+* **重新啟動後紀錄消失**：流量只儲存在記憶體（最多 2000 筆訊息），模擬規則則保存在 `~/.waffle/mocks.json`。
 * **內容遭截斷**：超過 1 MB 的內容會被截斷並標記，二進位內容只記錄大小。
 
 ## MCP
 
-AI 工具可透過 `sniffer mcp` 的 stdio 介面操作同一個背景服務，包含 HTTP query／body 條件、Socket payload 條件及回應斷點。設定、參數與範例請見 [MCP 指南](../server/daemon/MCP.zh-TW.md)。UI 與 MCP 共用模擬規則和流量，透過 MCP 清除流量會影響所有裝置。
+AI 工具可透過 `waffle mcp` 的 stdio 介面操作同一個背景服務，包含 HTTP query／body 條件、Socket payload 條件及回應斷點。設定、參數與範例請見 [MCP 指南](../server/daemon/MCP.zh-TW.md)。UI 與 MCP 共用模擬規則和流量，透過 MCP 清除流量會影響所有裝置。
 
 ## 開發
 

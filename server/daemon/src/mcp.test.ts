@@ -39,9 +39,9 @@ assert(address && typeof address === 'object')
 const transport = new StdioClientTransport({
   command: process.execPath,
   args: ['--input-type=module', '-e', `import { runMcp } from ${JSON.stringify(new URL('./mcp.js', import.meta.url).href)}; await runMcp()`],
-  env: { SNIFFER_HOST: '127.0.0.1', SNIFFER_PORT: String(address.port) }, stderr: 'pipe',
+  env: { WAFFLE_HOST: '127.0.0.1', WAFFLE_PORT: String(address.port) }, stderr: 'pipe',
 })
-const client = new Client({ name: 'sniffer-test', version: '1' })
+const client = new Client({ name: 'waffle-test', version: '1' })
 let stderr = ''
 transport.stderr?.on('data', data => { stderr += String(data) })
 async function call(name: string, args: Record<string, unknown>) {

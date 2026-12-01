@@ -5,7 +5,7 @@ import {
   daemonLaunchConfig,
   desktopUrl,
   normalizePort,
-  isSnifferState,
+  isWaffleState,
   repoRootFrom,
   waitForExit,
   waitForDaemon,
@@ -38,14 +38,14 @@ assert(daemonCommand('win32').file === 'npm.cmd', 'windows uses npm.cmd')
 const env = createDaemonEnv({ PATH: '/bin', PORT: '1234' }, 9091)
 assert(env.PATH === '/bin', 'preserves parent env')
 assert(env.PORT === '9091', `overrides PORT, got ${env.PORT}`)
-assert(env.SNIFFER_NO_OPEN === '1', 'daemon should not open an external browser')
+assert(env.WAFFLE_NO_OPEN === '1', 'daemon should not open an external browser')
 
 const devLaunch = daemonLaunchConfig({
   repoRoot: '/repo',
   platform: 'darwin',
   isPackaged: false,
   resourcesPath: '/unused',
-  electronExecPath: '/Applications/Sniffer.app/Contents/MacOS/Sniffer',
+  electronExecPath: '/Applications/Waffle.app/Contents/MacOS/Waffle',
 })
 assert(devLaunch.file === 'npm', `dev launch file, got ${devLaunch.file}`)
 assert(devLaunch.args.join(' ') === 'start', `dev launch args, got ${devLaunch.args.join(' ')}`)
@@ -55,36 +55,36 @@ const packagedLaunch = daemonLaunchConfig({
   repoRoot: '/repo',
   platform: 'darwin',
   isPackaged: true,
-  resourcesPath: '/Applications/Sniffer.app/Contents/Resources',
-  electronExecPath: '/Applications/Sniffer.app/Contents/MacOS/Sniffer',
+  resourcesPath: '/Applications/Waffle.app/Contents/Resources',
+  electronExecPath: '/Applications/Waffle.app/Contents/MacOS/Waffle',
 })
-assert(packagedLaunch.file === '/Applications/Sniffer.app/Contents/MacOS/Sniffer',
+assert(packagedLaunch.file === '/Applications/Waffle.app/Contents/MacOS/Waffle',
   `packaged launch file, got ${packagedLaunch.file}`)
-assert(packagedLaunch.args[0] === '/Applications/Sniffer.app/Contents/Resources/daemon/bin/sniffer.js',
+assert(packagedLaunch.args[0] === '/Applications/Waffle.app/Contents/Resources/daemon/bin/waffle.js',
   `packaged launch script, got ${packagedLaunch.args[0]}`)
-assert(packagedLaunch.cwd === '/Applications/Sniffer.app/Contents/Resources/daemon',
+assert(packagedLaunch.cwd === '/Applications/Waffle.app/Contents/Resources/daemon',
   `packaged launch cwd, got ${packagedLaunch.cwd}`)
 
 const packagedEnv = createDaemonEnv({ PATH: '/bin' }, 9091, { isPackaged: true })
 assert(packagedEnv.ELECTRON_RUN_AS_NODE === '1', 'packaged daemon should use Electron as Node')
-assert(packagedEnv.SNIFFER_DESKTOP === '1', 'packaged daemon should report desktop mode')
+assert(packagedEnv.WAFFLE_DESKTOP === '1', 'packaged daemon should report desktop mode')
 
-assert(isSnifferState({ devices: [], entryCount: 0, mocksByDevice: {} }), 'recognizes daemon state')
-assert(!isSnifferState({ ok: true }), 'rejects unrelated JSON')
-assert(!isSnifferState(null), 'rejects null')
+assert(isWaffleState({ devices: [], entryCount: 0, mocksByDevice: {} }), 'recognizes daemon state')
+assert(!isWaffleState({ ok: true }), 'rejects unrelated JSON')
+assert(!isWaffleState(null), 'rejects null')
 
 // an in-app update points the packaged launch at the userData install instead of the bundle
 const updatedLaunch = daemonLaunchConfig({
   repoRoot: '/repo',
   platform: 'darwin',
   isPackaged: true,
-  resourcesPath: '/Applications/Sniffer.app/Contents/Resources',
-  electronExecPath: '/Applications/Sniffer.app/Contents/MacOS/Sniffer',
-  daemonDir: '/userData/daemon/node_modules/@dev-weiqi/sniffer',
+  resourcesPath: '/Applications/Waffle.app/Contents/Resources',
+  electronExecPath: '/Applications/Waffle.app/Contents/MacOS/Waffle',
+  daemonDir: '/userData/daemon/node_modules/@dev-weiqi/waffle',
 })
-assert(updatedLaunch.cwd === '/userData/daemon/node_modules/@dev-weiqi/sniffer',
+assert(updatedLaunch.cwd === '/userData/daemon/node_modules/@dev-weiqi/waffle',
   `daemonDir overrides the bundled cwd, got ${updatedLaunch.cwd}`)
-assert(updatedLaunch.args[0] === '/userData/daemon/node_modules/@dev-weiqi/sniffer/bin/sniffer.js',
+assert(updatedLaunch.args[0] === '/userData/daemon/node_modules/@dev-weiqi/waffle/bin/waffle.js',
   `daemonDir launch script, got ${updatedLaunch.args[0]}`)
 const devIgnoresOverride = daemonLaunchConfig({ repoRoot: '/repo', platform: 'darwin', isPackaged: false, daemonDir: '/x' })
 assert(devIgnoresOverride.cwd.endsWith('/repo/server/daemon'), 'dev launch ignores daemonDir')
@@ -136,7 +136,7 @@ assert(await waitForExit(null) === true, 'no child is already stopped')
       return { ok: true, json: async () => ({ devices: [], entryCount: 0, mocksByDevice: {} }) }
     },
   })
-  child.stdout.write('Sniffer dae')
+  child.stdout.write('Waffle dae')
   assert(healthChecks === 0, 'partial startup output is not readiness')
   child.stdout.write('mon: http://localhost:9091\n')
   await pending

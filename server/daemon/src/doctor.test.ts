@@ -108,12 +108,12 @@ const desktopExec = fakeExecFile({
 const desktopReport = await buildDoctorReport({
   port: 9091,
   bindHost: '127.0.0.1',
-  env: { PATH: '/usr/bin', SNIFFER_DESKTOP: '1' },
+  env: { PATH: '/usr/bin', WAFFLE_DESKTOP: '1' },
   execFileFn: desktopExec as never,
 })
 const desktopById = Object.fromEntries(desktopReport.checks.map(check => [check.id, check]))
 assert(desktopById.npm.status === 'ok', `desktop npm status, got ${desktopById.npm.status}`)
-assert(desktopById.npm.summary === 'Not required for Sniffer Desktop',
+assert(desktopById.npm.summary === 'Not required for Waffle Desktop',
   `desktop npm summary, got ${desktopById.npm.summary}`)
 assert(!desktopExec.calls.some(call => call.file === 'npm'), 'desktop doctor should not run npm')
 

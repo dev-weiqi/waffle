@@ -1,16 +1,16 @@
 {
-  "name": "@dev-weiqi/sniffer",
-  "version": "0.10.0",
+  "name": "@dev-weiqi/waffle",
+  "version": "1.0.0",
   "description": "Self-hosted Flipper alternative: local daemon + web UI to monitor and mock an app's HTTP & Socket traffic.",
   "license": "MIT",
-  "homepage": "https://github.com/dev-weiqi/sniffer",
+  "homepage": "https://github.com/dev-weiqi/waffle",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dev-weiqi/sniffer.git"
+    "url": "git+https://github.com/dev-weiqi/waffle.git"
   },
   "type": "module",
   "bin": {
-    "sniffer": "bin/sniffer.js"
+    "waffle": "bin/waffle.js"
   },
   "files": [
     "bin",
@@ -23,7 +23,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "SNIFFER_NO_OPEN=1 tsx watch src/server.ts",
+    "dev": "WAFFLE_NO_OPEN=1 tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "test:unit": "tsc -p tsconfig.test.json && node build/test/doctor.test.js && node build/test/adb.test.js && node build/test/api.test.js && node build/test/entryStore.test.js && node build/test/http.test.js && node build/test/mcpCore.test.js && node build/test/mcp.test.js && node build/test/mockStore.test.js && node build/test/png.test.js && node build/test/static.test.js && node build/test/testHandlers.test.js && node build/test/usbmux.test.js",
     "typecheck": "tsc --noEmit",

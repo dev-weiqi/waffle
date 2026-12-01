@@ -115,7 +115,7 @@ assertEqual(Object.keys(legacyHttp.shared).length, 0, 'legacy store has no share
 const legacyEmpty = parseMockStoreJson(JSON.stringify({ http: [], socket: [] }))
 assertEqual(Object.keys(legacyEmpty.devices).length, 0, 'empty legacy store stays empty')
 
-const dir = mkdtempSync(join(tmpdir(), 'sniffer-mocks-'))
+const dir = mkdtempSync(join(tmpdir(), 'waffle-mocks-'))
 const file = join(dir, 'mocks.json')
 writeFileSync(file, JSON.stringify({ devices: { d3: { socket: [{ id: 'from-file' }] } } }))
 assertEqual(loadMockStore(file).devices.d3.socket.length, 1, 'loadMockStore reads existing file')

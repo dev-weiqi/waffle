@@ -50,13 +50,13 @@ assert(readVersion('/d', { read: () => 'not json' }) === null, 'garbage → null
 assert(installRoot('/u').endsWith(join('u', 'daemon')), 'install root under userData')
 assert(stagingRoot('/u').endsWith(join('u', 'daemon-staging')), 'staging root under userData')
 assert(
-  installedDaemonDir('/u').endsWith(join('daemon', 'node_modules', '@dev-weiqi', 'sniffer')),
+  installedDaemonDir('/u').endsWith(join('daemon', 'node_modules', '@dev-weiqi', 'waffle')),
   'installed dir is the npm package dir',
 )
 
 // ---- verifyDaemonDir ----
 const layout = files => path => files.some(f => path.endsWith(f))
-const fullLayout = layout(['package.json', join('bin', 'sniffer.js'), join('dist', 'server.js'), join('ui-dist', 'index.html')])
+const fullLayout = layout(['package.json', join('bin', 'waffle.js'), join('dist', 'server.js'), join('ui-dist', 'index.html')])
 assert(
   verifyDaemonDir('/d', '1.0.0', { exists: fullLayout, read: () => '{"version":"1.0.0"}' }),
   'complete layout with matching version verifies',
@@ -100,7 +100,7 @@ const versions = map => path => {
 }
 {
   // broken install (package.json readable but bin/dist/ui missing) → bundled
-  const exists = path => !path.includes('sniffer.js')
+  const exists = path => !path.includes('waffle.js')
   const r = resolveDaemonDir({ bundledDir: '/res/daemon', userDataDir: '/u', exists, read: versions({ '/res': '0.5.1', '/u': '0.9.9' }) })
   assert(r.source === 'bundled', 'incomplete install is ignored')
 }
@@ -143,7 +143,7 @@ function fakeFs(state) {
 }
 {
   // happy path: staging cleared → npm install into staging → verify → swap → verify
-  const state = { files: ['package.json', 'bin/sniffer.js', 'dist/server.js', 'ui-dist/index.html'], version: '0.5.4', log: [] }
+  const state = { files: ['package.json', 'bin/waffle.js', 'dist/server.js', 'ui-dist/index.html'], version: '0.5.4', log: [] }
   const runs = []
   const fs = fakeFs(state)
   const dir = await installUpdate({
@@ -182,7 +182,7 @@ await assertRejects(
 }
 {
   // wrong version delivered (e.g. tag moved mid-flight) → refuse
-  const state = { files: ['package.json', 'bin/sniffer.js', 'dist/server.js', 'ui-dist/index.html'], version: '0.5.3', log: [] }
+  const state = { files: ['package.json', 'bin/waffle.js', 'dist/server.js', 'ui-dist/index.html'], version: '0.5.3', log: [] }
   const fs = fakeFs(state)
   const exists = path => path.endsWith('npm') || fs.exists(path)
   await assertRejects(

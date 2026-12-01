@@ -32,15 +32,15 @@ import { handleTest } from './testHandlers.js'
 process.env.PATH = buildDoctorPath()
 
 // Dev build vs the published npm package: the package is always installed under node_modules
-// (bin/sniffer.js → dist/server.js); running from the repo source never is. The UI badges it "Dev".
-const IS_DEV = process.env.SNIFFER_DESKTOP !== '1' && !import.meta.url.includes('/node_modules/')
+// (bin/waffle.js → dist/server.js); running from the repo source never is. The UI badges it "Dev".
+const IS_DEV = process.env.WAFFLE_DESKTOP !== '1' && !import.meta.url.includes('/node_modules/')
 const PORT = Number(process.env.PORT ?? 9091)
 // Which interface the daemon listens on. Loopback-only by default (no network exposure):
 // Android/adb reverse and the iOS simulator reach it via localhost; a real iOS device on
-// wifi (hitting the host's LAN IP) needs SNIFFER_BIND=0.0.0.0.
-const BIND_HOST = process.env.SNIFFER_BIND ?? '127.0.0.1'
+// wifi (hitting the host's LAN IP) needs WAFFLE_BIND=0.0.0.0.
+const BIND_HOST = process.env.WAFFLE_BIND ?? '127.0.0.1'
 // Loopback port the iOS SDK listens on; we dial it through usbmuxd (see usbmux.ts)
-const USB_PORT = Number(process.env.SNIFFER_USB_PORT ?? 9092)
+const USB_PORT = Number(process.env.WAFFLE_USB_PORT ?? 9092)
 // UI location differs by layout: `ui-dist/` sits next to `dist/` in the published npm package;
 // `../ui/dist` is the repo checkout (running from src/ via tsx).
 // repo layout first: a stale ui-dist/ left behind by npm pack must never shadow ui/dist
@@ -48,9 +48,9 @@ const UI_DIST = [
   fileURLToPath(new URL('../../ui/dist', import.meta.url)),
   fileURLToPath(new URL('../ui-dist', import.meta.url)),
 ].find(existsSync) ?? fileURLToPath(new URL('../../ui/dist', import.meta.url))
-const SNIFFER_ICON = [
-  fileURLToPath(new URL('../../ui/public/sniffer.svg', import.meta.url)),
-  join(UI_DIST, 'sniffer.svg'),
+const WAFFLE_ICON = [
+  fileURLToPath(new URL('../../ui/public/waffle.svg', import.meta.url)),
+  join(UI_DIST, 'waffle.svg'),
 ].find(existsSync)
 
 // ---------- state (in-memory, cleared on restart) ----------
@@ -68,9 +68,9 @@ const mockSync = createMockSync()
 const devices = new Map<string, { info: DeviceInfo; ws: WebSocket; connected: boolean }>()
 
 // mock rules survive daemon restarts and are scoped by deviceId; traffic stays in-memory by design
-const MOCKS_FILE = join(homedir(), '.sniffer', 'mocks.json')
+const MOCKS_FILE = join(homedir(), '.waffle', 'mocks.json')
 function persistMocks() {
-  mkdirSync(join(homedir(), '.sniffer'), { recursive: true })
+  mkdirSync(join(homedir(), '.waffle'), { recursive: true })
   const temporary = MOCKS_FILE + '.tmp'
   writeFileSync(temporary, JSON.stringify(mockStore, null, 2), { mode: 0o600 })
   renameSync(temporary, MOCKS_FILE)
@@ -192,7 +192,7 @@ const server = createServer(async (req, res) => {
       resolvePendingHit: (id) => { pendingHits.delete(id) },
       releasePendingHits,
     })
-    if (url.pathname.startsWith('/test/')) return await handleTest(req, res, url, { snifferIcon: SNIFFER_ICON })
+    if (url.pathname.startsWith('/test/')) return await handleTest(req, res, url, { waffleIcon: WAFFLE_ICON })
     if (req.method === 'GET') return await serveStatic(res, url.pathname, { uiDist: UI_DIST })
     res.writeHead(405); res.end()
   } catch (e) {
@@ -320,14 +320,14 @@ server.on('error', (e: NodeJS.ErrnoException) => {
     console.error(`Port ${PORT} is already in use.`)
     if (!process.stdin.isTTY) {
       console.error(`Free it (lsof -ti tcp:${PORT} | xargs kill) or pick another port:`)
-      console.error(`  PORT=9092 npm start   — and in the app: Sniffer.start(appId, port = 9092)`)
+      console.error(`  PORT=9092 npm start   — and in the app: Waffle.start(appId, port = 9092)`)
       process.exit(1)
     }
     const rl = createInterface({ input: process.stdin, output: process.stdout })
     rl.question(`Kill the process using port ${PORT} and start here instead? [y/N] `, answer => {
       rl.close()
       if (answer.trim().toLowerCase() !== 'y') {
-        console.error(`Pick another port: PORT=9092 npm start — and in the app: Sniffer.start(appId, port = 9092)`)
+        console.error(`Pick another port: PORT=9092 npm start — and in the app: Waffle.start(appId, port = 9092)`)
         process.exit(1)
       }
       try { execSync(`lsof -ti tcp:${PORT} | xargs kill`, { stdio: 'ignore' }) } catch { /* already gone */ }
@@ -346,7 +346,7 @@ function openBrowser(url: string) {
 }
 
 server.listen(PORT, BIND_HOST, () => {
-  console.log(`Sniffer daemon: http://localhost:${PORT}`)
-  // SNIFFER_NO_OPEN=1 opts out (set by `npm run dev` so watch restarts don't spam tabs)
-  if (process.stdin.isTTY && process.env.SNIFFER_NO_OPEN !== '1') openBrowser(`http://localhost:${PORT}`)
+  console.log(`Waffle daemon: http://localhost:${PORT}`)
+  // WAFFLE_NO_OPEN=1 opts out (set by `npm run dev` so watch restarts don't spam tabs)
+  if (process.stdin.isTTY && process.env.WAFFLE_NO_OPEN !== '1') openBrowser(`http://localhost:${PORT}`)
 })

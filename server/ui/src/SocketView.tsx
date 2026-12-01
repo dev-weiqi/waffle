@@ -41,7 +41,7 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; row: SocketRow } | null>(null)
-  const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('sniffer-sort-socket') === 'desc')
+  const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('waffle-sort-socket') === 'desc')
   const [connFilter, setConnFilter] = useState<string | null>(null)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const selected = events.find(e => e.id === selectedId) ?? null
@@ -69,7 +69,7 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
   const listRef = useRef<HTMLDivElement>(null)
   const stickBottom = useRef(true)
 
-  useEffect(() => { localStorage.setItem('sniffer-sort-socket', sortDesc ? 'desc' : 'asc') }, [sortDesc])
+  useEffect(() => { localStorage.setItem('waffle-sort-socket', sortDesc ? 'desc' : 'asc') }, [sortDesc])
 
   useEffect(() => {
     if (!active) return

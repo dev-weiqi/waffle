@@ -1,4 +1,4 @@
-# Sniffer UX 與競品功能盤點
+# Waffle UX 與競品功能盤點
 
 本次於 2026 年 11 月 17 日檢查 main 的 UI、背景服務程式與競品官方文件。使用者尚未採納下列提案，Diff 與網路品質模擬已暫不排入實作。
 
@@ -22,7 +22,7 @@
 
 ## 競品差異
 
-Sniffer 透過已整合的 SDK 觀察與控制 App 請求，提供情境套用與驗證證據，不需安裝 TLS 攔截憑證。代理型工具涵蓋的流量較廣，兩者不能直接互換。
+Waffle 透過已整合的 SDK 觀察與控制 App 請求，提供情境套用與驗證證據，不需安裝 TLS 攔截憑證。代理型工具涵蓋的流量較廣，兩者不能直接互換。
 
 [Proxyman 官方文件](https://proxyman.com/docs/) 列出 Map Local、Map Remote、斷點、Scripting 與 Diff。[Charles 工具](https://www.charlesproxy.com/documentation/tools/) 包含本機與遠端映射、Rewrite、Repeat 與 Edit。[Charles Session](https://www.charlesproxy.com/documentation/using-charles/sessions/) 可儲存與重開，[功能說明](https://www.charlesproxy.com/overview/features/) 包含 SSL proxy 與頻寬限制。
 

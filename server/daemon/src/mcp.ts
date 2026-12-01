@@ -5,7 +5,7 @@ import { createMcpRuntime, type McpRuntimeOptions } from './mcpCore.js'
 
 export function createMcpServer(options: McpRuntimeOptions = {}) {
   const runtime = createMcpRuntime(options)
-  const server = new Server({ name: 'sniffer', version: '0.1.0' }, { capabilities: { tools: {} } })
+  const server = new Server({ name: 'waffle', version: '1.0.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: runtime.tools }))
   server.setRequestHandler(CallToolRequestSchema, async req => {
     try {
@@ -13,7 +13,7 @@ export function createMcpServer(options: McpRuntimeOptions = {}) {
       return { content: [{ type: 'text' as const, text: JSON.stringify(data) }] }
     } catch (e) {
       const message = (e as Error).message
-      const suffix = message.includes('fetch') ? `. Is the daemon running on ${runtime.base}? Start it with 'sniffer start'.` : ''
+      const suffix = message.includes('fetch') ? `. Is the daemon running on ${runtime.base}? Start it with 'waffle start'.` : ''
       return { content: [{ type: 'text' as const, text: `Error: ${message}${suffix}` }], isError: true }
     }
   })

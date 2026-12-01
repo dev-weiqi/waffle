@@ -16,7 +16,7 @@ export function TrafficEmpty({ kind, device, serverConnected, hasTraffic, onRese
     : !device.connected ? 'Device is offline'
     : kind === 'http' ? 'Waiting for requests' : 'Waiting for socket events'
   const hint = hasTraffic ? 'Clear the search and filters to show captured traffic.'
-    : !serverConnected ? 'Sniffer is reconnecting. Make sure the local monitor is running.'
+    : !serverConnected ? 'Waffle is reconnecting. Make sure the local monitor is running.'
     : !device ? 'Open your debug app on a connected device to start capturing traffic.'
     : !device.connected ? `Reopen ${device.appId} on ${device.deviceName} and check the device connection.`
     : kind === 'http' ? 'Use the app to make a request. It will appear here automatically.'

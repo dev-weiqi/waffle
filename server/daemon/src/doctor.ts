@@ -85,11 +85,11 @@ export async function buildDoctorReport({
   execFileFn = execFile,
 }: DoctorOptions): Promise<DoctorReport> {
   const commandEnv = { ...env, PATH: buildDoctorPath(env, homeDir) }
-  const isDesktop = env.SNIFFER_DESKTOP === '1'
+  const isDesktop = env.WAFFLE_DESKTOP === '1'
   const checks: DoctorCheck[] = [
     {
       id: 'daemon',
-      label: 'Sniffer Daemon',
+      label: 'Waffle Daemon',
       status: 'ok',
       summary: `Listening on ${bindHost}:${port}`,
       details: [`UI URL: http://127.0.0.1:${port}`],
@@ -107,8 +107,8 @@ export async function buildDoctorReport({
       id: 'npm',
       label: 'npm',
       status: 'ok',
-      summary: 'Not required for Sniffer Desktop',
-      details: ['Sniffer Desktop runs the bundled daemon with Electron.'],
+      summary: 'Not required for Waffle Desktop',
+      details: ['Waffle Desktop runs the bundled daemon with Electron.'],
     })
   } else {
     const npm = await runCommand(execFileFn, npmCommand(platform), ['--version'], commandEnv)
@@ -119,7 +119,7 @@ export async function buildDoctorReport({
           label: 'npm',
           status: 'warn',
           summary: 'npm not found',
-          details: ['Required for running Sniffer from a source checkout. A packaged desktop app should bundle what it needs.'],
+          details: ['Required for running Waffle from a source checkout. A packaged desktop app should bundle what it needs.'],
         })
   }
 

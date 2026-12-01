@@ -15,7 +15,7 @@ const { chromium } = daemonRequire('playwright-core')
 const { WebSocketServer } = daemonRequire('ws')
 const sockets = new WebSocketServer({ noServer: true })
 // Tests must not replace optimized dependencies used by an open development page.
-const cacheDir = await mkdtemp(join(tmpdir(), 'sniffer-tab-test-'))
+const cacheDir = await mkdtemp(join(tmpdir(), 'waffle-tab-test-'))
 const server = await createServer({
   configFile: false,
   root: fileURLToPath(new URL('../server/ui', import.meta.url)),
@@ -67,11 +67,12 @@ try {
     }
     await route.fulfill({ json: { checks: [] } })
   })
+  await page.route('**/icons.svg', route => route.abort())
   await page.goto(`http://127.0.0.1:${server.httpServer.address().port}`)
-  const socketIcon = page.locator('nav.tabs use[href="/icons.svg#websocket"]')
+  const socketIcon = page.locator('nav.tabs use[href="#websocket"]')
   await socketIcon.waitFor({ state: 'attached' })
   await page.waitForFunction(() => {
-    const glyph = document.querySelector('nav.tabs use[href="/icons.svg#websocket"]')
+    const glyph = document.querySelector('nav.tabs use[href="#websocket"]')
     return glyph && glyph.getBBox().width > 0
   })
   const pane = page.locator('.split:visible')
@@ -91,7 +92,7 @@ try {
   await page.keyboard.press('Meta+,')
   assert.equal(await page.getByRole('switch', { name: 'Unread badges', exact: true }).isChecked(), true)
   assert.equal(await page.getByRole('switch', { name: 'Follow new traffic', exact: true }).isChecked(), false)
-  await page.locator('.settings-popover').screenshot({ path: '/tmp/sniffer-traffic-settings-off.png' })
+  await page.locator('.settings-popover').screenshot({ path: '/tmp/waffle-traffic-settings-off.png' })
   await page.keyboard.press('Meta+,')
   for (const name of [/API/, /Socket/]) {
     await switchTo(name)
@@ -158,7 +159,7 @@ try {
   }
   // App shortcuts work from text fields and keep existing dialogs intact.
   await page.evaluate(() => {
-    window.snifferDesktop = { find() {}, stopFind() {}, onFindResult: () => () => {} }
+    window.waffleDesktop = { find() {}, stopFind() {}, onFindResult: () => () => {} }
   })
   for (const name of [/API/, /Socket/]) {
     await switchTo(name)
@@ -174,7 +175,7 @@ try {
     assert.equal(await page.locator('.find-bar').count(), 0, 'Desktop find bar must not steal search focus')
     await page.locator('input.search').fill('')
   }
-  await page.evaluate(() => { delete window.snifferDesktop })
+  await page.evaluate(() => { delete window.waffleDesktop })
   for (const [name, title] of [[/API/, 'HTTP mock rules'], [/Socket/, 'Socket mocks']]) {
     await switchTo(name)
     await page.locator('input.search').focus()
@@ -239,7 +240,7 @@ try {
   await pane.getByRole('button', { name: 'socketio · https://empty.test', exact: true }).click()
   await pane.getByText('No matching results', { exact: true }).waitFor()
   assert.equal(await pane.getByRole('button', { name: 'Scroll to bottom' }).count(), 0, 'Empty traffic has no misleading Latest button')
-  if (process.env.SNIFFER_TEST_SCREENSHOT) await page.screenshot({ path: process.env.SNIFFER_TEST_SCREENSHOT })
+  if (process.env.WAFFLE_TEST_SCREENSHOT) await page.screenshot({ path: process.env.WAFFLE_TEST_SCREENSHOT })
   await pane.getByRole('button', { name: 'Clear filters', exact: true }).click()
   await rows.first().waitFor()
   assert.equal(await pane.locator('.conn-chip[data-active="true"]').innerText(), 'All', 'Clearing filters resets the Socket connection filter too')
@@ -259,12 +260,12 @@ try {
   assert.deepEqual(await importResult.locator('dd').allTextContents(), ['× 1', '× 1', '× 1'])
   await importResult.getByText('3 items imported', { exact: true }).waitFor()
   assert.equal(await importResult.getByRole('button', { name: 'Done' }).evaluate(el => el === document.activeElement), true)
-  if (process.env.SNIFFER_IMPORT_SCREENSHOT) await page.screenshot({ path: process.env.SNIFFER_IMPORT_SCREENSHOT })
+  if (process.env.WAFFLE_IMPORT_SCREENSHOT) await page.screenshot({ path: process.env.WAFFLE_IMPORT_SCREENSHOT })
   await importResult.getByRole('button', { name: 'Done' }).click()
   assert.equal(await httpMocks.isVisible(), true, 'Done preserves the mock editor')
   assert.equal(savedMocks.http.length, 1)
   assert.equal(savedMocks.socket[0].event, 'imported:ack', 'HTTP import synchronizes Socket rules')
-  const storedPush = await page.evaluate(() => JSON.parse(localStorage.getItem('sniffer-push-tab-test') ?? '[]'))
+  const storedPush = await page.evaluate(() => JSON.parse(localStorage.getItem('waffle-push-tab-test') ?? '[]'))
   assert.equal(storedPush.length, 1, 'HTTP import persists push events without opening the Push tab')
   assert.equal(storedPush[0].event, 'imported:push')
   await httpMocks.getByTitle('Close', { exact: true }).click()
@@ -278,7 +279,7 @@ try {
   await importedSocket.locator('input[type=file]').setInputFiles({ name: 'push.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ push: imported.push })) })
   await importResult.waitFor()
   assert.deepEqual(await importResult.locator('dd').allTextContents(), ['× 0', '× 0', '× 1'])
-  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('sniffer-push-tab-test')).length), 2)
+  assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('waffle-push-tab-test')).length), 2)
   await page.keyboard.press('Escape')
   await importResult.waitFor({ state: 'hidden' })
   assert.equal(await importedSocket.isVisible(), true, 'Escape dismisses only the import result')
@@ -301,12 +302,12 @@ try {
   await page.keyboard.press('End')
   assert.equal(await exportDialog.getByRole('tab', { name: /Push events/ }).getAttribute('aria-selected'), 'true')
   assert.equal(await pushItems.first().isChecked(), false, 'Switching categories preserves item selection')
-  const expectedPush = await page.evaluate(() => JSON.parse(localStorage.getItem('sniffer-push-tab-test'))[1])
-  if (process.env.SNIFFER_EXPORT_SCREENSHOT) {
-    await page.screenshot({ path: process.env.SNIFFER_EXPORT_SCREENSHOT })
+  const expectedPush = await page.evaluate(() => JSON.parse(localStorage.getItem('waffle-push-tab-test'))[1])
+  if (process.env.WAFFLE_EXPORT_SCREENSHOT) {
+    await page.screenshot({ path: process.env.WAFFLE_EXPORT_SCREENSHOT })
     await page.evaluate(() => document.documentElement.dataset.theme = 'dark')
     await page.evaluate(() => document.getAnimations().forEach(animation => animation.finish()))
-    await page.screenshot({ path: process.env.SNIFFER_EXPORT_SCREENSHOT.replace('.png', '-dark.png') })
+    await page.screenshot({ path: process.env.WAFFLE_EXPORT_SCREENSHOT.replace('.png', '-dark.png') })
   }
   const downloadReady = page.waitForEvent('download')
   await exportDialog.getByRole('button', { name: 'Export (2)', exact: true }).click()
@@ -324,15 +325,15 @@ try {
   await importedSocket.getByTitle('Close', { exact: true }).click()
   // Clearing push events must confirm before removing device and shared records.
   await page.evaluate(() => {
-    localStorage.setItem('sniffer-push-tab-test', JSON.stringify([{ id: 'local-push', event: 'local push', payload: '{}' }]))
-    localStorage.setItem('sniffer-push-shared-test.app', JSON.stringify([{ id: 'shared-push', event: 'shared push', payload: '{}', starred: true }]))
+    localStorage.setItem('waffle-push-tab-test', JSON.stringify([{ id: 'local-push', event: 'local push', payload: '{}' }]))
+    localStorage.setItem('waffle-push-shared-test.app', JSON.stringify([{ id: 'shared-push', event: 'shared push', payload: '{}', starred: true }]))
   })
   await pane.getByRole('button', { name: /Socket Mocks/ }).click()
   const mocks = page.getByRole('dialog', { name: 'Socket mocks', exact: true })
   await mocks.getByRole('button', { name: /Server push events/ }).click()
   const pushRecords = () => page.evaluate(() => [
-    JSON.parse(localStorage.getItem('sniffer-push-tab-test')),
-    JSON.parse(localStorage.getItem('sniffer-push-shared-test.app')),
+    JSON.parse(localStorage.getItem('waffle-push-tab-test')),
+    JSON.parse(localStorage.getItem('waffle-push-shared-test.app')),
   ])
   const beforeClear = await pushRecords()
   await mocks.getByTitle('Clear all', { exact: true }).click()
@@ -359,7 +360,7 @@ try {
     for (const message of messages) stream.send(JSON.stringify(message))
     devFlag = !devFlag
     stream.send(JSON.stringify({ type: 'server-info', dev: devFlag }))
-    await page.waitForFunction(title => document.title === title, devFlag ? 'Sniffer Dev' : 'Sniffer')
+    await page.waitForFunction(title => document.title === title, devFlag ? 'Waffle Dev' : 'Waffle')
     await settle()
   }
   const sendTraffic = async (id, transform = value => value) => sendMessages(traffic(id).map(value => ({ type: 'event', ...transform(value) })))
@@ -390,10 +391,10 @@ try {
   await page.keyboard.press('Meta+,')
   assert.equal(await page.getByRole('switch', { name: 'Unread badges', exact: true }).isChecked(), true, 'Badge preference survives reload')
   assert.equal(await page.getByRole('switch', { name: 'Follow new traffic', exact: true }).isChecked(), true, 'Follow preference survives reload')
-  await page.locator('.settings-popover').screenshot({ path: '/tmp/sniffer-traffic-settings-on.png' })
+  await page.locator('.settings-popover').screenshot({ path: '/tmp/waffle-traffic-settings-on.png' })
   await page.getByTitle('Toggle light/dark theme').click()
   await page.keyboard.press('Meta+,')
-  await page.locator('.settings-popover').screenshot({ path: '/tmp/sniffer-traffic-settings-dark.png' })
+  await page.locator('.settings-popover').screenshot({ path: '/tmp/waffle-traffic-settings-dark.png' })
   await page.keyboard.press('Meta+,')
   await page.getByTitle('Toggle light/dark theme').click()
   assert.equal(await pane.locator('tr[data-selected]').count(), 0, 'History snapshots are not new requests')
@@ -484,7 +485,7 @@ try {
   const socketCopyRow = rows.filter({ hasText: 'copy:event' })
   await socketCopyRow.click({ button: 'right' })
   assert.deepEqual(await page.getByRole('menuitem').allTextContents(), ['Copy event name', 'Copy connection URL'])
-  await page.getByRole('menu').screenshot({ path: '/tmp/sniffer-socket-copy-menu.png' })
+  await page.getByRole('menu').screenshot({ path: '/tmp/waffle-socket-copy-menu.png' })
   await page.keyboard.press('ArrowDown')
   assert.equal(await page.getByRole('menuitem', { name: 'Copy connection URL' }).evaluate(el => el === document.activeElement), true)
   await page.keyboard.press('Escape')
@@ -528,7 +529,7 @@ try {
     if (current.source === 'API') {
       await page.keyboard.press('Escape')
       await position(1e6)
-      await page.screenshot({ path: '/tmp/sniffer-unread-production.png' })
+      await page.screenshot({ path: '/tmp/waffle-unread-production.png' })
       assert.equal(await tabButton(other).locator('.tab-unread').evaluate(el => getComputedStyle(el).backgroundColor), 'rgb(217, 45, 32)')
       assert.equal(await pane.locator('tr[data-latest] td').first().evaluate(el => getComputedStyle(el, '::after').backgroundColor), 'rgb(91, 72, 217)')
     }
@@ -616,7 +617,7 @@ try {
   await checkUpdate.click()
   await page.getByText('Desktop app only', { exact: true }).waitFor()
   await page.evaluate(() => {
-    window.snifferDesktop = { checkUpdate: () => new Promise(resolve => { window.finishUpdateCheck = resolve }) }
+    window.waffleDesktop = { checkUpdate: () => new Promise(resolve => { window.finishUpdateCheck = resolve }) }
   })
   await checkUpdate.click()
   assert.equal(await checkUpdate.isDisabled(), true)
@@ -624,7 +625,7 @@ try {
   await page.evaluate(() => window.finishUpdateCheck({ supported: true, available: false }))
   await page.getByText('Up to date', { exact: true }).waitFor()
   assert.equal(await checkUpdate.isEnabled(), true)
-  if (process.env.SNIFFER_UPDATE_SCREENSHOT) await page.screenshot({ path: process.env.SNIFFER_UPDATE_SCREENSHOT })
+  if (process.env.WAFFLE_UPDATE_SCREENSHOT) await page.screenshot({ path: process.env.WAFFLE_UPDATE_SCREENSHOT })
   await checkUpdate.click()
   await page.evaluate(() => window.finishUpdateCheck({ supported: true, error: 'Offline' }))
   await page.getByText('Couldn’t check for updates', { exact: true }).waitFor()

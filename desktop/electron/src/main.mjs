@@ -31,7 +31,7 @@ let activeDaemonDir = null
 let updating = false
 
 function configPath() {
-  return join(app.getPath('userData'), 'sniffer-config.json')
+  return join(app.getPath('userData'), 'waffle-config.json')
 }
 
 async function readConfig() {
@@ -51,28 +51,28 @@ function currentDaemonVersion() {
 }
 
 function pushUpdateState(state) {
-  mainWindow?.webContents.send('sniffer:update-state', state)
+  mainWindow?.webContents.send('waffle:update-state', state)
 }
 
 function installIpc() {
   // find-in-page: the renderer owns the find-bar UI, the main process owns the Chromium finder
-  ipcMain.on('sniffer:find', (_event, text, opts) => {
+  ipcMain.on('waffle:find', (_event, text, opts) => {
     if (typeof text !== 'string' || text === '') return
     mainWindow?.webContents.findInPage(text, {
       forward: opts?.forward !== false,
       findNext: opts?.first === true,
     })
   })
-  ipcMain.on('sniffer:find-stop', () => {
+  ipcMain.on('waffle:find-stop', () => {
     mainWindow?.webContents.stopFindInPage('clearSelection')
   })
-  ipcMain.handle('sniffer:get-config', async () => ({ port }))
-  ipcMain.handle('sniffer:set-port', async (_event, value) => {
+  ipcMain.handle('waffle:get-config', async () => ({ port }))
+  ipcMain.handle('waffle:set-port', async (_event, value) => {
     const nextPort = normalizePort(value, port)
     await writeConfig({ ...(await readConfig()), port: nextPort })
     return { port: nextPort, restartRequired: nextPort !== port }
   })
-  ipcMain.handle('sniffer:check-update', async () => {
+  ipcMain.handle('waffle:check-update', async () => {
     // dev runs the repo daemon; there is nothing meaningful to update against
     if (!app.isPackaged) return { supported: false }
     const current = currentDaemonVersion()
@@ -84,7 +84,7 @@ function installIpc() {
       return { supported: true, current, latest: null, available: false, error: String(error) }
     }
   })
-  ipcMain.handle('sniffer:apply-update', async (_event, version) => {
+  ipcMain.handle('waffle:apply-update', async (_event, version) => {
     if (!app.isPackaged) return { ok: false, error: 'updates only apply to the packaged app' }
     if (typeof version !== 'string' || !/^\d+\.\d+\.\d+$/.test(version)) {
       return { ok: false, error: `not a release version: ${String(version)}` }
@@ -99,7 +99,7 @@ function installIpc() {
       pushUpdateState({ phase: 'relaunching', version })
       const veilShownAt = Date.now()
       stopDaemon(daemon)
-      if (!await waitForExit(daemon)) throw new Error('Previous Sniffer daemon did not exit')
+      if (!await waitForExit(daemon)) throw new Error('Previous Waffle daemon did not exit')
       activeDaemonDir = dir
       await startCurrentDaemon(repoRootFrom(import.meta.url), { interactive: false })
       // a fast daemon restart can finish in well under a second; hold the veil long enough
@@ -112,7 +112,7 @@ function installIpc() {
       // never leave the app daemon-less: fall back to the version that was running
       try {
         stopDaemon(daemon)
-        if (!await waitForExit(daemon)) throw new Error('Previous Sniffer daemon did not exit')
+        if (!await waitForExit(daemon)) throw new Error('Previous Waffle daemon did not exit')
         activeDaemonDir = previousDir
         await startCurrentDaemon(repoRootFrom(import.meta.url), { interactive: false })
         // Keep the existing renderer so its failure state survives instead of offering again.
@@ -133,7 +133,7 @@ function createWindow() {
     height: 860,
     minWidth: 960,
     minHeight: 640,
-    title: 'Sniffer',
+    title: 'Waffle',
     webPreferences: {
       preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true,
@@ -158,7 +158,7 @@ function createWindow() {
     return { action: 'deny' }
   })
   win.webContents.on('found-in-page', (_event, result) => {
-    win.webContents.send('sniffer:find-result', { active: result.activeMatchOrdinal, matches: result.matches })
+    win.webContents.send('waffle:find-result', { active: result.activeMatchOrdinal, matches: result.matches })
   })
   win.webContents.on('will-navigate', (event, target) => {
     if (target.startsWith(url)) return // our own UI: reloads and in-app navigation
@@ -202,8 +202,8 @@ async function startCurrentDaemon(repoRoot, { interactive = true } = {}) {
     if (!interactive) throw error
     const result = await dialog.showMessageBox({
       type: 'error',
-      title: 'Sniffer failed to start',
-      message: 'Sniffer daemon did not start.',
+      title: 'Waffle failed to start',
+      message: 'Waffle daemon did not start.',
       detail: `${String(error)}\n\nTry another port if ${port} is already in use.`,
       buttons: [`Use port ${normalizePort(port + 1, DEFAULT_PORT)}`, 'Quit'],
       defaultId: 0,

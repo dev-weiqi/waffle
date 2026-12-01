@@ -1,20 +1,20 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
-contextBridge.exposeInMainWorld('snifferDesktop', {
-  getConfig: () => ipcRenderer.invoke('sniffer:get-config'),
-  setPort: port => ipcRenderer.invoke('sniffer:set-port', port),
-  checkUpdate: () => ipcRenderer.invoke('sniffer:check-update'),
-  applyUpdate: version => ipcRenderer.invoke('sniffer:apply-update', version),
+contextBridge.exposeInMainWorld('waffleDesktop', {
+  getConfig: () => ipcRenderer.invoke('waffle:get-config'),
+  setPort: port => ipcRenderer.invoke('waffle:set-port', port),
+  checkUpdate: () => ipcRenderer.invoke('waffle:check-update'),
+  applyUpdate: version => ipcRenderer.invoke('waffle:apply-update', version),
   onUpdateState: callback => {
     const listener = (_event, state) => callback(state)
-    ipcRenderer.on('sniffer:update-state', listener)
-    return () => ipcRenderer.removeListener('sniffer:update-state', listener)
+    ipcRenderer.on('waffle:update-state', listener)
+    return () => ipcRenderer.removeListener('waffle:update-state', listener)
   },
-  find: (text, opts) => ipcRenderer.send('sniffer:find', text, opts),
-  stopFind: () => ipcRenderer.send('sniffer:find-stop'),
+  find: (text, opts) => ipcRenderer.send('waffle:find', text, opts),
+  stopFind: () => ipcRenderer.send('waffle:find-stop'),
   onFindResult: callback => {
     const listener = (_event, result) => callback(result)
-    ipcRenderer.on('sniffer:find-result', listener)
-    return () => ipcRenderer.removeListener('sniffer:find-result', listener)
+    ipcRenderer.on('waffle:find-result', listener)
+    return () => ipcRenderer.removeListener('waffle:find-result', listener)
   },
 })

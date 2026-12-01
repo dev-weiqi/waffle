@@ -1,8 +1,8 @@
 English | [繁體中文](GUIDE.zh-TW.md)
 
-# Sniffer
+# Waffle
 
-Use Sniffer to inspect HTTP and Socket traffic from a debug app, create mock responses, and verify which rules the SDK matched.
+Use Waffle to inspect HTTP and Socket traffic from a debug app, create mock responses, and verify which rules the SDK matched.
 
 ```
 ┌─────────────────────┐         ws://host:9091/device        ┌──────────────────────┐
@@ -45,8 +45,8 @@ cd client && ./gradlew :sample-cmp:installDebug
 
 # Compose Multiplatform sample, iOS simulator (no Xcode project needed)
 cd client/sample-cmp/ios && ./build-sim.sh
-xcrun simctl boot "iPhone 17" && xcrun simctl install booted build/SnifferCmpSample.app
-xcrun simctl launch booted dev.weiqi.sniffer.samplecmp.ios   # open the sample, then choose an action
+xcrun simctl boot "iPhone 17" && xcrun simctl install booted build/WaffleCmpSample.app
+xcrun simctl launch booted dev.weiqi.waffle.samplecmp.ios   # open the sample, then choose an action
 ```
 
 ## Integrating the SDK
@@ -56,16 +56,16 @@ Start with the [SDK integration steps](../README.md#add-the-sdk). Connection beh
 - The SDK reconnects every 3 s, retries silently while the daemon is down and buffers up
   to 1000 messages offline.
 - A real iOS device reaches the daemon over USB with no setup, or over Wi-Fi with
-  `Sniffer.start(appId = ..., host = "<Mac LAN IP>")`.
+  `Waffle.start(appId = ..., host = "<Mac LAN IP>")`.
 - Runtime overrides (override > `start()` args > defaults), no rebuild needed:
 
 ```bash
 # Android: debug.* properties are settable without root; restart the app afterwards
-adb shell setprop debug.sniffer.port 9092
-adb shell setprop debug.sniffer.host 192.168.1.20
+adb shell setprop debug.waffle.port 9092
+adb shell setprop debug.waffle.host 192.168.1.20
 
-# iOS: SNIFFER_HOST / SNIFFER_PORT in the Xcode scheme's environment variables
-# JVM: -Dsniffer.port=9092 or SNIFFER_PORT=9092
+# iOS: WAFFLE_HOST / WAFFLE_PORT in the Xcode scheme's environment variables
+# JVM: -Dwaffle.port=9092 or WAFFLE_PORT=9092
 # daemon: PORT=9092 npm start
 ```
 
@@ -129,12 +129,12 @@ Edit HTTP rules from API and Socket rules from Socket. The daemon stores rules b
   captured as the app reads them, except ktor `client.sse { }` calls, which record status
   and headers only.
 - **Entries gone after restart**: traffic is in memory (max 2000 stored messages). Mock
-  rules persist in `~/.sniffer/mocks.json`.
+  rules persist in `~/.waffle/mocks.json`.
 - **Truncated bodies**: bodies over 1 MB are cut and flagged; binary bodies record size only.
 
 ## MCP
 
-AI clients can use the same daemon through `sniffer mcp` (stdio). The tools include
+AI clients can use the same daemon through `waffle mcp` (stdio). The tools include
 HTTP query/body conditions, Socket payload conditions and
 response breakpoints. See [the MCP guide](../server/daemon/MCP.md) for setup,
 arguments and examples. The UI and MCP share mock rules and traffic; clearing

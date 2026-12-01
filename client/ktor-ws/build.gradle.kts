@@ -24,7 +24,7 @@ kotlin {
 tasks.register<JavaExec>("wsDebug") {
     classpath = kotlin.jvm().compilations["test"].runtimeDependencyFiles +
         kotlin.jvm().compilations["test"].output.allOutputs
-    mainClass = "dev.weiqi.sniffer.ktorws.WsEchoDebugKt"
+    mainClass = "dev.weiqi.waffle.ktorws.WsEchoDebugKt"
 }
 
 // WsEchoDebug is a debug harness that needs a live daemon (./gradlew :ktor-ws:wsDebug), not a unit test
@@ -33,5 +33,5 @@ tasks.withType<Test>().configureEach { failOnNoDiscoveredTests = false }
 tasks.register<JavaExec>("sseDebug") {
     classpath = kotlin.jvm().compilations["test"].runtimeDependencyFiles +
         kotlin.jvm().compilations["test"].output.allOutputs
-    mainClass = "dev.weiqi.sniffer.ktorws.SseDebugKt"
+    mainClass = "dev.weiqi.waffle.ktorws.SseDebugKt"
 }

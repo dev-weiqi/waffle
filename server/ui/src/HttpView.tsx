@@ -83,7 +83,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   onClear: () => void
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('sniffer-sort-http') === 'desc')
+  const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('waffle-sort-http') === 'desc')
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [menu, setMenu] = useState<{ x: number; y: number; row: HttpRow } | null>(null)
   const selectedHit = pausedHits.find(h => h.id === selectedId) ?? null
@@ -104,7 +104,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   const filePattern = menu ? fileExtensionPattern(menu.row.url) : null
   const [detailWidth, startDetailDrag] = useDetailWidth()
 
-  useEffect(() => { localStorage.setItem('sniffer-sort-http', sortDesc ? 'desc' : 'asc') }, [sortDesc])
+  useEffect(() => { localStorage.setItem('waffle-sort-http', sortDesc ? 'desc' : 'asc') }, [sortDesc])
 
   useEffect(() => {
     if (!active) return

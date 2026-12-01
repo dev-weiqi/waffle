@@ -1,6 +1,6 @@
 {
-  "name": "sniffer-desktop",
-  "version": "0.10.0",
+  "name": "waffle-desktop",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "main": "src/main.mjs",
@@ -9,7 +9,7 @@
     "prepare:icon": "node scripts/prepare-icon.mjs",
     "test": "node src/launcher.test.mjs && node src/updater.test.mjs && node --experimental-vm-modules src/main.test.mjs",
     "start": "electron .",
-    "package:mac": "npm run prepare:daemon && npm run prepare:icon && electron-packager . Sniffer --platform=darwin --arch=arm64 --out=dist --overwrite --icon=build/icon/sniffer.icns --extra-resource=build/daemon"
+    "package:mac": "npm run prepare:daemon && npm run prepare:icon && electron-packager . Waffle --app-bundle-id=com.electron.waffle --platform=darwin --arch=arm64 --out=dist --overwrite --icon=build/icon/waffle.icns --ignore='^/build($|/)' --extra-resource=build/daemon"
   },
   "devDependencies": {
     "@electron/packager": "^18.3.6",

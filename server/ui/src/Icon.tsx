@@ -19,7 +19,7 @@ export function Icon({ name, size = 16, label, ...props }: SVGProps<SVGSVGElemen
     <svg width={size} height={size} viewBox="0 0 16 16" fill="none" stroke="currentColor"
       strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden={label ? undefined : true}
       role={label ? 'img' : undefined} aria-label={label} {...props}>
-      <use href={`/icons.svg#${name}`} />
+      <use href={`#${name}`} />
     </svg>
   )
 }

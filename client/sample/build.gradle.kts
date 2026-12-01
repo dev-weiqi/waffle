@@ -6,15 +6,17 @@ plugins {
 }
 
 android {
-    namespace = "dev.weiqi.sniffer.sample"
+    sourceSets["main"].java.srcDir("../sample-shared/kotlin")
+    sourceSets["main"].res.srcDir("../sample-shared/res")
+    namespace = "dev.weiqi.waffle.sample"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "dev.weiqi.sniffer.sample"
+        applicationId = "dev.weiqi.waffle.sample"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
     }
 
     compileOptions {

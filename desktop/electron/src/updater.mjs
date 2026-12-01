@@ -5,7 +5,7 @@ import { promisify } from 'node:util'
 
 const execFileAsync = promisify(execFile)
 
-export const PACKAGE_NAME = '@dev-weiqi/sniffer'
+export const PACKAGE_NAME = '@dev-weiqi/waffle'
 export const REGISTRY = 'https://registry.npmjs.org'
 
 /** Release-only x.y.z comparison — that's all we ever publish, and `latest` is never a prerelease. */
@@ -27,7 +27,7 @@ export function readVersion(dir, { read = readFileSync } = {}) {
   }
 }
 
-/** npm --prefix roots; installs land in <root>/node_modules/@dev-weiqi/sniffer */
+/** npm --prefix roots; installs land in <root>/node_modules/@dev-weiqi/waffle */
 export function installRoot(userDataDir) {
   return join(userDataDir, 'daemon')
 }
@@ -41,7 +41,7 @@ export function installedDaemonDir(userDataDir) {
 }
 
 /** Everything the packaged daemon needs at runtime; a partial extract must never be adopted. */
-const REQUIRED_FILES = ['package.json', join('bin', 'sniffer.js'), join('dist', 'server.js'), join('ui-dist', 'index.html')]
+const REQUIRED_FILES = ['package.json', join('bin', 'waffle.js'), join('dist', 'server.js'), join('ui-dist', 'index.html')]
 
 export function verifyDaemonDir(dir, expectedVersion, { exists = existsSync, read = readFileSync } = {}) {
   if (!REQUIRED_FILES.every(f => exists(join(dir, f)))) return false

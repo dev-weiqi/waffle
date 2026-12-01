@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
  * so this renders nothing unless the desktop bridge exposes `find`.
  */
 export function FindBar() {
-  const desktop = window.snifferDesktop
+  const desktop = window.waffleDesktop
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [result, setResult] = useState<{ active: number; matches: number } | null>(null)

@@ -87,7 +87,7 @@ export function SocketIcon() {
 }
 
 type MockSelection = { http?: string; socket?: string; tab?: 'rules' | 'push' }
-const selectionKey = 'sniffer-mock-selection'
+const selectionKey = 'waffle-mock-selection'
 function loadSelection(): MockSelection {
   try { return JSON.parse(localStorage.getItem(selectionKey) ?? '{}') as MockSelection } catch { return {} }
 }
@@ -145,7 +145,7 @@ export function MocksView({ scope, deviceId, appId, httpRows: trafficRows, mockS
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  const orderKey = `sniffer-mock-order:${deviceId}`
+  const orderKey = `waffle-mock-order:${deviceId}`
 
   useEffect(() => {
     setDraft(beautified(applyOrder(loadOrder(orderKey, localStorage), mocks)))
@@ -234,7 +234,7 @@ export function MocksView({ scope, deviceId, appId, httpRows: trafficRows, mockS
     )
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `sniffer-mocks-${deviceId}-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `waffle-mocks-${deviceId}-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(a.href)
     setExportOpen(false)
@@ -744,9 +744,9 @@ function PushEventPanel({ active, conns, deviceId, appId, prefill, onConsumed, o
   const confirm = useConfirm()
   // ponytail: push records are a UI convenience, persisted in localStorage; starred ones
   // live in a per-appId bucket so every device of the app (current and future) sees them
-  const storageKey = `sniffer-push-${deviceId}`
-  const pushOrderKey = `sniffer-push-order:${deviceId}`
-  const sharedKey = appId ? `sniffer-push-shared-${appId}` : null
+  const storageKey = `waffle-push-${deviceId}`
+  const pushOrderKey = `waffle-push-order:${deviceId}`
+  const sharedKey = appId ? `waffle-push-shared-${appId}` : null
   const [records, setRecords] = useState<PushRecord[]>(() => loadRecords(storageKey))
   const [sharedRecords, setSharedRecords] = useState<PushRecord[]>(() => loadShared(sharedKey))
   const [selected, setSelected] = useState<string | null>(null)
@@ -1011,7 +1011,7 @@ function HttpRuleEditor({ deviceId, rule, number, conflicts, onSelectConflict, p
   onDuplicate: () => void
 }) {
   const [conditionView, setConditionView] = useConditionView(
-    `sniffer-mock-conditions:${JSON.stringify([deviceId, 'http', rule.id])}`, rule.bodyMatch ? 'body' : 'query',
+    `waffle-mock-conditions:${JSON.stringify([deviceId, 'http', rule.id])}`, rule.bodyMatch ? 'body' : 'query',
     prefilled && !!(rule.bodyMatch || Object.keys(rule.queryParams ?? {}).length))
   const conditionTab = conditionView.tab
   const setConditionTab = (tab: ConditionView['tab']) => setConditionView({ tab })
@@ -1399,7 +1399,7 @@ function SocketRuleEditor({ deviceId, rule, number, conflicts, onSelectConflict,
   onDuplicate: () => void
 }) {
   const [conditionView, setConditionView] = useConditionView(
-    `sniffer-mock-conditions:${JSON.stringify([deviceId, 'socket', rule.id])}`, 'query', prefilled && !!rule.payloadMatch)
+    `waffle-mock-conditions:${JSON.stringify([deviceId, 'socket', rule.id])}`, 'query', prefilled && !!rule.payloadMatch)
   const ackRef = useRef<HTMLTextAreaElement>(null)
   const pushRef = useRef<HTMLTextAreaElement>(null)
   const ackView = useJsonStringView(rule.ackPayload, ackPayload => onChange({ ...rule, ackPayload }), 'args')

@@ -1,8 +1,8 @@
 [English](MCP.md) | 繁體中文
 
-# Sniffer MCP
+# Waffle MCP
 
-將 AI 工具連到 `sniffer mcp`，就能讀取 HTTP 與 Socket 紀錄、編輯模擬規則、注入事件及操作回應斷點。MCP 透過 REST 連接執行中的背景服務。MCP 本身不需更新 SDK，各項模擬功能仍需 SDK 宣告對應能力。
+將 AI 工具連到 `waffle mcp`，就能讀取 HTTP 與 Socket 紀錄、編輯模擬規則、注入事件及操作回應斷點。MCP 透過 REST 連接執行中的背景服務。MCP 本身不需更新 SDK，各項模擬功能仍需 SDK 宣告對應能力。
 
 ## 使用範例
 
@@ -23,7 +23,7 @@ npm --prefix server/daemon install
 npm --prefix server/ui install
 npm --prefix server/ui run build
 npm --prefix server/daemon run build
-node server/daemon/bin/sniffer.js start
+node server/daemon/bin/waffle.js start
 ```
 
 保持背景服務執行，並讓 MCP 用戶端啟動另一個程序：
@@ -31,40 +31,40 @@ node server/daemon/bin/sniffer.js start
 ```json
 {
   "mcpServers": {
-    "sniffer": {
+    "waffle": {
       "command": "node",
-      "args": ["/absolute/path/to/sniffer/server/daemon/bin/sniffer.js", "mcp"],
+      "args": ["/absolute/path/to/waffle/server/daemon/bin/waffle.js", "mcp"],
       "env": {
-        "SNIFFER_PORT": "9091",
-        "SNIFFER_APP_ID": "com.example.app"
+        "WAFFLE_PORT": "9091",
+        "WAFFLE_APP_ID": "com.example.app"
       }
     }
   }
 }
 ```
 
-替換絕對路徑與 App ID。`env` 可省略。以上 JSON 適用於使用 `mcpServers` 的用戶端，其他用戶端可在 MCP 設定中填入相同的執行檔、參數與環境變數。已安裝且包含此功能的套件可改用 `"command": "sniffer", "args": ["mcp"]`，或 `"command": "npx", "args": ["-y", "@dev-weiqi/sniffer", "mcp"]`。
+替換絕對路徑與 App ID。`env` 可省略。以上 JSON 適用於使用 `mcpServers` 的用戶端，其他用戶端可在 MCP 設定中填入相同的執行檔、參數與環境變數。已安裝且包含此功能的套件可改用 `"command": "waffle", "args": ["mcp"]`，或 `"command": "npx", "args": ["-y", "@dev-weiqi/waffle", "mcp"]`。
 
-MCP 自 0.8.0 起提供。`sniffer mcp` 不會啟動背景服務，stdout 僅供 MCP 訊息使用。
+MCP 自 0.8.0 起提供。`waffle mcp` 不會啟動背景服務，stdout 僅供 MCP 訊息使用。
 
-也可以連接桌面 App 正在執行的背景服務，將 `SNIFFER_PORT` 設成桌面 App 的連接埠即可。背景服務預設為 9091，9092 也是 iOS USB 監聽端的預設連接埠，在同一主機同時使用時請選擇其他空閒連接埠。
+也可以連接桌面 App 正在執行的背景服務，將 `WAFFLE_PORT` 設成桌面 App 的連接埠即可。背景服務預設為 9091，9092 也是 iOS USB 監聽端的預設連接埠，在同一主機同時使用時請選擇其他空閒連接埠。
 
 ## 環境變數
 
 | 變數 | 設定程序 | 預設值 | 用途 |
 | --- | --- | --- | --- |
-| `SNIFFER_HOST` | MCP | `127.0.0.1` | 背景服務所在主機。 |
-| `SNIFFER_PORT` | MCP | `PORT`，未設定則為 `9091` | 要連接的背景服務連接埠。 |
-| `SNIFFER_APP_ID` | MCP | 未設定 | 優先選擇此 App 的已連線裝置，多裝置流量查詢也限於此 App。明確指定 `deviceId` 時以它為準。 |
+| `WAFFLE_HOST` | MCP | `127.0.0.1` | 背景服務所在主機。 |
+| `WAFFLE_PORT` | MCP | `PORT`，未設定則為 `9091` | 要連接的背景服務連接埠。 |
+| `WAFFLE_APP_ID` | MCP | 未設定 | 優先選擇此 App 的已連線裝置，多裝置流量查詢也限於此 App。明確指定 `deviceId` 時以它為準。 |
 | `PORT` | 背景服務 | `9091` | 監聽連接埠。 |
-| `SNIFFER_BIND` | 背景服務 | `127.0.0.1` | 監聽介面。只有需要區域網路存取時才使用 `0.0.0.0`。 |
-| `SNIFFER_REDACT_HEADERS` | 背景服務 | 內建名稱 | 額外要遮罩的標頭名稱，以逗號分隔。 |
-| `SNIFFER_REDACT_BODY_FIELDS` | 背景服務 | 內建名稱 | 額外要遮罩的欄位名稱，以逗號分隔，也套用到 Socket payload。 |
+| `WAFFLE_BIND` | 背景服務 | `127.0.0.1` | 監聽介面。只有需要區域網路存取時才使用 `0.0.0.0`。 |
+| `WAFFLE_REDACT_HEADERS` | 背景服務 | 內建名稱 | 額外要遮罩的標頭名稱，以逗號分隔。 |
+| `WAFFLE_REDACT_BODY_FIELDS` | 背景服務 | 內建名稱 | 額外要遮罩的欄位名稱，以逗號分隔，也套用到 Socket payload。 |
 
 遮罩變數要設在背景服務，例如：
 
 ```bash
-SNIFFER_REDACT_BODY_FIELDS=sessionKey,otp SNIFFER_REDACT_HEADERS=X-My-Token node server/daemon/bin/sniffer.js start
+WAFFLE_REDACT_BODY_FIELDS=sessionKey,otp WAFFLE_REDACT_HEADERS=X-My-Token node server/daemon/bin/waffle.js start
 ```
 
 未指定 `deviceId` 時，工具會選擇唯一已連線裝置，並依 App ID 縮小範圍。無法確定單一裝置時，流量查詢涵蓋符合範圍的裝置，寫入操作必須明確指定 `deviceId`。`get_state` 一律列出背景服務中的所有裝置、模擬規則及斷點。`clear_traffic` 一律影響所有裝置，不受 App ID 限制。
@@ -95,7 +95,7 @@ HTTP 請求與回應是共用 ID 的兩則訊息。method、status、URL 與 use
 
 共用欄位為 `enabled`、`name`、`starred`、`delayMs`（非負毫秒）。`starred` 會將規則分享給相同 App ID 的裝置，修改或刪除也影響這些裝置。新規則放在所屬群組前面，共享規則優先於裝置專屬規則。ID 與建立時間由工具產生。
 
-具名路徑區段與請求標頭條件需要裝置 SDK 0.10.0 以上版本。
+具名路徑區段與請求標頭條件需要裝置 SDK 1.0.0 以上版本。
 
 HTTP 必填 `urlPattern`，比對不含 scheme、host、query 的請求路徑。整段 `{id}` 可比對一個非空路徑區段，需有 `http-path-templates` 能力。選填欄位為 `method`（null 表示不限）、`status`（預設 200）、`headers`、`body`、`delayOnly`、`queryParams`（值為字串）、`bodyMatch`（以字串表示的 JSON 物件）。`delayOnly: true` 只延遲真實請求，不產生模擬回應。
 
@@ -208,6 +208,6 @@ Socket 必須指定 `type: "socket"` 與 `event`。選填欄位為 `transport`�
 
 背景服務遮罩已知敏感標頭與 JSON 欄位、符合 JWT、Bearer／Basic、PEM 格式的字串，以及 URL query 中的敏感參數。範圍包含 HTTP body、Socket payload／ack，以及 MCP 讀取的狀態。儲存中的流量與 UI WebSocket 不受影響。MCP 不提供未遮罩讀取選項，REST `/api/entries?redact=0` 是明確指定的本機除錯例外。
 
-任意純文字密碼、圖片內容與未知欄位仍可能保留。請在背景服務透過 `SNIFFER_REDACT_HEADERS` 與 `SNIFFER_REDACT_BODY_FIELDS` 設定專案特有的敏感欄位名稱。背景服務沒有驗證機制，請維持預設的本機監聽，或只在可信任網路使用。
+任意純文字密碼、圖片內容與未知欄位仍可能保留。請在背景服務透過 `WAFFLE_REDACT_HEADERS` 與 `WAFFLE_REDACT_BODY_FIELDS` 設定專案特有的敏感欄位名稱。背景服務沒有驗證機制，請維持預設的本機監聽，或只在可信任網路使用。
 
 參考[傳輸協定](../../PROTOCOL.zh-TW.md)與[使用指南](../../docs/GUIDE.zh-TW.md)。

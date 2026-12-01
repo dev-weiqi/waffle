@@ -96,7 +96,7 @@ assertEqual(bodyOf(res).error, 'boom', 'error body')
 
 res = fakeRes()
 await handleTest(fakeReq(), res as unknown as ServerResponse, new URL('http://localhost/test/image'), {
-  snifferIcon: '/icon.svg',
+  waffleIcon: '/icon.svg',
   readFileSync: file => Buffer.from(`<svg>${file}</svg>`),
 })
 assertEqual(res.headers['content-type'], 'image/svg+xml; charset=utf-8', 'icon content type')

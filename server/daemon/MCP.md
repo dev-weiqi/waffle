@@ -1,8 +1,8 @@
 English | [繁體中文](MCP.zh-TW.md)
 
-# Sniffer MCP
+# Waffle MCP
 
-Connect an AI client to `sniffer mcp` to inspect HTTP and Socket traffic, edit mocks, inject events, and control response breakpoints. MCP talks to the running daemon over REST. MCP itself needs no SDK update, but each mock feature requires its advertised SDK capability.
+Connect an AI client to `waffle mcp` to inspect HTTP and Socket traffic, edit mocks, inject events, and control response breakpoints. MCP talks to the running daemon over REST. MCP itself needs no SDK update, but each mock feature requires its advertised SDK capability.
 
 ## Example prompts
 
@@ -23,7 +23,7 @@ npm --prefix server/daemon install
 npm --prefix server/ui install
 npm --prefix server/ui run build
 npm --prefix server/daemon run build
-node server/daemon/bin/sniffer.js start
+node server/daemon/bin/waffle.js start
 ```
 
 Keep the daemon running. Configure your MCP client to launch a separate process:
@@ -31,12 +31,12 @@ Keep the daemon running. Configure your MCP client to launch a separate process:
 ```json
 {
   "mcpServers": {
-    "sniffer": {
+    "waffle": {
       "command": "node",
-      "args": ["/absolute/path/to/sniffer/server/daemon/bin/sniffer.js", "mcp"],
+      "args": ["/absolute/path/to/waffle/server/daemon/bin/waffle.js", "mcp"],
       "env": {
-        "SNIFFER_PORT": "9091",
-        "SNIFFER_APP_ID": "com.example.app"
+        "WAFFLE_PORT": "9091",
+        "WAFFLE_APP_ID": "com.example.app"
       }
     }
   }
@@ -45,12 +45,12 @@ Keep the daemon running. Configure your MCP client to launch a separate process:
 
 Replace the absolute path and app ID. `env` is optional. The JSON shape above is
 for clients that use `mcpServers`; in other clients set the same executable, args
-and environment through their MCP settings. For an installed package, use `"command": "sniffer", "args": ["mcp"]`, or
-`"command": "npx", "args": ["-y", "@dev-weiqi/sniffer", "mcp"]`.
-MCP is included starting with version 0.8.0. `sniffer mcp` does not start
+and environment through their MCP settings. For an installed package, use `"command": "waffle", "args": ["mcp"]`, or
+`"command": "npx", "args": ["-y", "@dev-weiqi/waffle", "mcp"]`.
+MCP is included starting with version 0.8.0. `waffle mcp` does not start
 the daemon and reserves stdout for MCP messages.
 
-The desktop app's running daemon can also be used; set `SNIFFER_PORT` to its port.
+The desktop app's running daemon can also be used; set `WAFFLE_PORT` to its port.
 The default daemon port is 9091. Port 9092 is also the default iOS USB listener
 port, so choose a different free port if running both on a shared host.
 
@@ -58,18 +58,18 @@ port, so choose a different free port if running both on a shared host.
 
 | Variable | Process | Default | Purpose |
 | --- | --- | --- | --- |
-| `SNIFFER_HOST` | MCP | `127.0.0.1` | Host running the daemon. |
-| `SNIFFER_PORT` | MCP | `PORT`, then `9091` | Daemon port to connect to. |
-| `SNIFFER_APP_ID` | MCP | unset | Choose the default connected device for this app; ambiguous traffic reads remain within this app. An explicit `deviceId` overrides it. |
+| `WAFFLE_HOST` | MCP | `127.0.0.1` | Host running the daemon. |
+| `WAFFLE_PORT` | MCP | `PORT`, then `9091` | Daemon port to connect to. |
+| `WAFFLE_APP_ID` | MCP | unset | Choose the default connected device for this app; ambiguous traffic reads remain within this app. An explicit `deviceId` overrides it. |
 | `PORT` | daemon | `9091` | Listening port. |
-| `SNIFFER_BIND` | daemon | `127.0.0.1` | Listening interface. Use `0.0.0.0` only when LAN access is needed. |
-| `SNIFFER_REDACT_HEADERS` | daemon | built-in names | Additional comma-separated header names to mask. |
-| `SNIFFER_REDACT_BODY_FIELDS` | daemon | built-in names | Additional comma-separated field names to mask, including Socket payloads. |
+| `WAFFLE_BIND` | daemon | `127.0.0.1` | Listening interface. Use `0.0.0.0` only when LAN access is needed. |
+| `WAFFLE_REDACT_HEADERS` | daemon | built-in names | Additional comma-separated header names to mask. |
+| `WAFFLE_REDACT_BODY_FIELDS` | daemon | built-in names | Additional comma-separated field names to mask, including Socket payloads. |
 
 For example, configure redaction on the **daemon**:
 
 ```bash
-SNIFFER_REDACT_BODY_FIELDS=sessionKey,otp SNIFFER_REDACT_HEADERS=X-My-Token node server/daemon/bin/sniffer.js start
+WAFFLE_REDACT_BODY_FIELDS=sessionKey,otp WAFFLE_REDACT_HEADERS=X-My-Token node server/daemon/bin/waffle.js start
 ```
 
 With no explicit `deviceId`, tools use the single connected device (optionally
@@ -108,7 +108,7 @@ Common fields: `enabled`, `name`, `starred`, `delayMs` (nonnegative milliseconds
 it affects those devices too. New rules are inserted first within their group;
 shared rules precede device-only rules. IDs and creation timestamps are generated.
 
-Named path segments and request header conditions require device SDK 0.10.0 or later.
+Named path segments and request header conditions require device SDK 1.0.0 or later.
 
 HTTP requires `urlPattern`, a request path without scheme, host or query. A whole segment such as `{id}` matches one nonempty segment (`http-path-templates`).
 Optional fields: `method` (null matches any), `status` (default 200), `headers`,
@@ -285,7 +285,7 @@ HTTP bodies, Socket payloads/acks, and MCP state reads. Stored
 traffic and the UI WebSocket remain unchanged. MCP offers no raw-read option;
 REST `/api/entries?redact=0` is an explicit local debugging bypass.
 
-Arbitrary plaintext secrets, image contents, and unknown field names may remain. Configure `SNIFFER_REDACT_HEADERS` and `SNIFFER_REDACT_BODY_FIELDS` on the daemon for project-specific names. The daemon has
+Arbitrary plaintext secrets, image contents, and unknown field names may remain. Configure `WAFFLE_REDACT_HEADERS` and `WAFFLE_REDACT_BODY_FIELDS` on the daemon for project-specific names. The daemon has
 no authentication; keep the default loopback binding or use a trusted network.
 
 See [the protocol](../../PROTOCOL.md) and [the user guide](../../docs/GUIDE.md).

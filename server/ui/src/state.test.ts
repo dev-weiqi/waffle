@@ -353,7 +353,7 @@ class FakeWebSocket {
 }
 
 Object.defineProperty(globalThis, 'location', {
-  value: { protocol: 'https:', host: 'sniffer.local' },
+  value: { protocol: 'https:', host: 'waffle.local' },
   configurable: true,
 })
 globalThis.WebSocket = FakeWebSocket as unknown as typeof WebSocket
@@ -367,7 +367,7 @@ globalThis.clearTimeout = ((handle?: ReturnType<typeof setTimeout>) => {
 
 const stopStream = connectStream(action => wsActions.push(action))
 const fake = FakeWebSocket.instances[0]
-assertEqual(fake.url, 'wss://sniffer.local/ui', 'connectStream uses secure websocket for https')
+assertEqual(fake.url, 'wss://waffle.local/ui', 'connectStream uses secure websocket for https')
 fake.onopen?.()
 fake.onmessage?.({ data: JSON.stringify({ type: 'server-info', dev: false }) })
 fake.onclose?.()
@@ -397,7 +397,7 @@ try {
     port: 9091,
     bindHost: '127.0.0.1',
     checks: [
-      { id: 'daemon', label: 'Sniffer Daemon', status: 'ok', summary: 'Listening' },
+      { id: 'daemon', label: 'Waffle Daemon', status: 'ok', summary: 'Listening' },
     ],
   }
   let requestUrl = ''

@@ -31,9 +31,9 @@ const APP_VERSION = __APP_VERSION__
 
 // ?demo-update fakes the desktop bridge so the update UX (banner → veil → relaunch toast)
 // can be previewed in a plain browser; inert whenever the real bridge exists
-if (new URLSearchParams(window.location.search).has('demo-update') && !window.snifferDesktop) {
+if (new URLSearchParams(window.location.search).has('demo-update') && !window.waffleDesktop) {
   let pushState: ((state: { phase: string; version?: string; error?: string }) => void) | null = null
-  window.snifferDesktop = {
+  window.waffleDesktop = {
     getConfig: async () => ({}),
     setPort: async (port: number) => ({ port, restartRequired: false }),
     checkUpdate: async () => ({ supported: true, current: APP_VERSION, latest: '9.9.9', available: true }),
@@ -50,7 +50,7 @@ if (new URLSearchParams(window.location.search).has('demo-update') && !window.sn
 
 declare global {
   interface Window {
-    snifferDesktop?: {
+    waffleDesktop?: {
       getConfig: () => Promise<{ port?: number }>
       setPort: (port: number) => Promise<{ port: number; restartRequired: boolean }>
       checkUpdate?: () => Promise<{ supported: boolean; current?: string | null; latest?: string | null; available?: boolean; error?: string }>
@@ -68,9 +68,9 @@ export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const confirm = useConfirm()
   const [tab, setTab] = useState<Tab>(() =>
-    localStorage.getItem('sniffer-tab') === 'socket' ? 'socket' : 'http')
+    localStorage.getItem('waffle-tab') === 'socket' ? 'socket' : 'http')
   const [mocksOpen, setMocksOpen] = useState<null | 'http' | 'socket'>(null)
-  const [deviceId, setDeviceId] = useState<string>(() => localStorage.getItem('sniffer-device') ?? '')
+  const [deviceId, setDeviceId] = useState<string>(() => localStorage.getItem('waffle-device') ?? '')
   const [httpUnread, setHttpUnread] = useState(0)
   const [socketUnread, setSocketUnread] = useState(0)
   const [streamVersion, setStreamVersion] = useState(0)
@@ -80,12 +80,12 @@ export default function App() {
   const [pendingRule, setPendingRule] = useState<HttpMockRule | null>(null)
   const [pendingSocketRule, setPendingSocketRule] = useState<SocketMockRule | null>(null)
   const [pendingPush, setPendingPush] = useState<PushPrefill | null>(null)
-  const [theme, setTheme] = useState(() => localStorage.getItem('sniffer-theme') ?? 'light')
+  const [theme, setTheme] = useState(() => localStorage.getItem('waffle-theme') ?? 'light')
   const [deletingDevices, setDeletingDevices] = useState(false)
   const [deviceNotice, setDeviceNotice] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
-  const [followLatest, setFollowLatest] = useState(() => localStorage.getItem('sniffer-follow-latest') === 'true')
-  useEffect(() => { localStorage.setItem('sniffer-follow-latest', String(followLatest)) }, [followLatest])
+  const [followLatest, setFollowLatest] = useState(() => localStorage.getItem('waffle-follow-latest') === 'true')
+  useEffect(() => { localStorage.setItem('waffle-follow-latest', String(followLatest)) }, [followLatest])
   const settingsRef = useRef<HTMLDivElement>(null)
   const [adbStatus, setAdbStatus] = useState<'ok' | 'warn' | 'loading' | 'unknown'>('unknown')
   const [adbSummary, setAdbSummary] = useState('Not checked')
@@ -102,9 +102,9 @@ export default function App() {
 
   useEffect(() => {
     // applyUpdateNow stashes the version; finding it after a reload means the update landed
-    const version = localStorage.getItem('sniffer-updated-to')
+    const version = localStorage.getItem('waffle-updated-to')
     if (!version) return
-    localStorage.removeItem('sniffer-updated-to')
+    localStorage.removeItem('waffle-updated-to')
     setUpdatedTo(version)
     const timer = setTimeout(() => setUpdatedTo(null), 6000)
     return () => clearTimeout(timer)
@@ -113,19 +113,19 @@ export default function App() {
   // per-column noise filters (URL / socket event) — per device like mocks, remembered across
   // sessions. Saved through the setters (not an effect) so a device switch can never write one
   // device's filter under another's key.
-  const [httpFilter, setHttpFilterState] = useState(() => loadFilter(`sniffer-filter-http:${deviceId}`, localStorage))
-  const [socketFilter, setSocketFilterState] = useState(() => loadFilter(`sniffer-filter-socket:${deviceId}`, localStorage))
+  const [httpFilter, setHttpFilterState] = useState(() => loadFilter(`waffle-filter-http:${deviceId}`, localStorage))
+  const [socketFilter, setSocketFilterState] = useState(() => loadFilter(`waffle-filter-socket:${deviceId}`, localStorage))
   useEffect(() => {
-    setHttpFilterState(loadFilter(`sniffer-filter-http:${deviceId}`, localStorage))
-    setSocketFilterState(loadFilter(`sniffer-filter-socket:${deviceId}`, localStorage))
+    setHttpFilterState(loadFilter(`waffle-filter-http:${deviceId}`, localStorage))
+    setSocketFilterState(loadFilter(`waffle-filter-socket:${deviceId}`, localStorage))
   }, [deviceId])
   const setHttpFilter = (filter: TrafficFilter) => {
     setHttpFilterState(filter)
-    saveFilter(`sniffer-filter-http:${deviceId}`, filter, localStorage)
+    saveFilter(`waffle-filter-http:${deviceId}`, filter, localStorage)
   }
   const setSocketFilter = (filter: TrafficFilter) => {
     setSocketFilterState(filter)
-    saveFilter(`sniffer-filter-socket:${deviceId}`, filter, localStorage)
+    saveFilter(`waffle-filter-socket:${deviceId}`, filter, localStorage)
   }
 
   useEffect(() => connectStream(action => {
@@ -135,7 +135,7 @@ export default function App() {
   }), [])
 
   const checkForUpdate = async (manual = false, isActive: () => boolean = () => true) => {
-    const check = window.snifferDesktop?.checkUpdate
+    const check = window.waffleDesktop?.checkUpdate
     if (!check) {
       if (manual) setUpdateCheck('unsupported')
       return
@@ -159,7 +159,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    const desktop = window.snifferDesktop
+    const desktop = window.waffleDesktop
     if (!desktop) return
     let cancelled = false
     void checkForUpdate(false, () => !cancelled)
@@ -177,34 +177,34 @@ export default function App() {
   const applyUpdateNow = (version: string) => {
     setUpdate({ version, phase: 'downloading' })
     // stash the version so the post-relaunch reload can greet with a toast; a failure clears it
-    localStorage.setItem('sniffer-updated-to', version)
+    localStorage.setItem('waffle-updated-to', version)
     // on success the main process restarts the daemon and reloads this window
-    window.snifferDesktop?.applyUpdate?.(version)
+    window.waffleDesktop?.applyUpdate?.(version)
       .then(result => {
         if (result && !result.ok) {
-          localStorage.removeItem('sniffer-updated-to')
+          localStorage.removeItem('waffle-updated-to')
           setUpdate({ version, phase: 'failed', error: result.error })
         }
       })
       .catch(e => {
-        localStorage.removeItem('sniffer-updated-to')
+        localStorage.removeItem('waffle-updated-to')
         setUpdate({ version, phase: 'failed', error: e instanceof Error ? e.message : String(e) })
       })
   }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('sniffer-theme', theme)
+    localStorage.setItem('waffle-theme', theme)
   }, [theme])
 
-  useEffect(() => { localStorage.setItem('sniffer-tab', tab) }, [tab])
+  useEffect(() => { localStorage.setItem('waffle-tab', tab) }, [tab])
 
   // reflect the dev build in the browser tab title too
-  useEffect(() => { document.title = state.dev ? 'Sniffer Dev' : 'Sniffer' }, [state.dev])
+  useEffect(() => { document.title = state.dev ? 'Waffle Dev' : 'Waffle' }, [state.dev])
 
   useEffect(() => {
     let cancelled = false
-    window.snifferDesktop?.getConfig()
+    window.waffleDesktop?.getConfig()
       .then(config => {
         if (cancelled || !config.port) return
         setDesktopPort(config.port)
@@ -261,8 +261,8 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
   useEffect(() => {
-    if (deviceId) localStorage.setItem('sniffer-device', deviceId)
-    else localStorage.removeItem('sniffer-device')
+    if (deviceId) localStorage.setItem('waffle-device', deviceId)
+    else localStorage.removeItem('waffle-device')
   }, [deviceId])
 
   const devices = useMemo(
@@ -429,15 +429,15 @@ export default function App() {
     setPortSaving(true)
     setPortNotice(null)
     try {
-      if (!window.snifferDesktop) {
+      if (!window.waffleDesktop) {
         setDesktopPort(port)
         setPortNotice('Desktop app only')
         return
       }
-      const result = await window.snifferDesktop.setPort(port)
+      const result = await window.waffleDesktop.setPort(port)
       setDesktopPort(result.port)
       setPortDraft(String(result.port))
-      setPortNotice(result.restartRequired ? 'Restart Sniffer to use this port' : 'Port unchanged')
+      setPortNotice(result.restartRequired ? 'Restart Waffle to use this port' : 'Port unchanged')
     } catch (e) {
       setPortNotice(e instanceof Error ? e.message : String(e))
     } finally {
@@ -451,10 +451,10 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark">
-            <img src="/sniffer.svg" alt="" />
+            <img src="/waffle.svg" alt="" />
             <span className="brand-status" data-on={state.wsConnected || undefined} />
           </span>
-          {state.dev ? 'Sniffer Dev' : 'Sniffer'}
+          {state.dev ? 'Waffle Dev' : 'Waffle'}
         </div>
 
         <DevicePicker
@@ -507,7 +507,7 @@ export default function App() {
                 <div className="settings-version-row">
                   <div>
                     <strong>Version</strong>
-                    <span>Sniffer Desktop</span>
+                    <span>Waffle Desktop</span>
                   </div>
                   <div className="settings-version-actions">
                     <span className="mono">{APP_VERSION}</span>
@@ -576,7 +576,7 @@ export default function App() {
         <div className="update-banner" role="status">
           {update.phase === 'offer' && (
             <>
-              <span>Sniffer <b>{update.version}</b> is currently the newest version available.</span>
+              <span>Waffle <b>{update.version}</b> is currently the newest version available.</span>
               <span className="spacer" />
               <button className="ghost" onClick={() => setUpdate(null)}>Later</button>
               <button className="update-go" onClick={() => applyUpdateNow(update.version)}>Update and relaunch</button>
