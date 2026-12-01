@@ -192,6 +192,14 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   assert.equal(await page.locator('.rule-conditions').evaluate(el=>el.open),false,'another rule retains its own collapsed default');
   await page.locator('.mocks-list-row').filter({hasText:'Items · page 1'}).first().click();
   assert.equal(await page.locator('.rule-conditions').evaluate(el=>el.open),true,'switching rules restores the saved expansion');
+  const favorite = page.getByRole('button', { name: 'Share with all devices of this app' });
+  const detailHeight = () => page.locator('.mocks-detail:visible').evaluate(el => el.scrollHeight);
+  const unstarredHeight = await detailHeight();
+  await favorite.click();
+  assert.equal(await favorite.getAttribute('aria-pressed'), 'true');
+  assert.equal(await detailHeight(), unstarredHeight, 'starring keeps the editor scroll range stable');
+  await favorite.click();
+  assert.equal(await detailHeight(), unstarredHeight, 'unstarring keeps the editor scroll range stable');
   const payload=page.getByRole('textbox',{name:'Payload conditions',exact:true});
   await payload.fill('{"page":2}');
   await page.locator('.rule-conditions').getByRole('button',{name:'Pretty JSON',exact:true}).click();
