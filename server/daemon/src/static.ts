@@ -23,7 +23,7 @@ export async function serveStatic(
   const uiDist = normalize(deps.uiDist)
   if (!existsSync(uiDist)) {
     res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' })
-    res.end('Sniffer daemon is running, but the UI is not built yet: cd ui && npm install && npm run build')
+    res.end('Waffle daemon is running, but the UI is not built yet: cd ui && npm install && npm run build')
     return
   }
   let file = normalize(join(uiDist, pathname === '/' ? 'index.html' : pathname))

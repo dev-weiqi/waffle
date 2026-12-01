@@ -1,5 +1,5 @@
 // Run after npm run test:server and npm --prefix server/ui run build.
-// Pass --preview to serve in-memory examples on port 5200 (or SNIFFER_PREVIEW_PORT).
+// Pass --preview to serve in-memory examples on port 5200 (or WAFFLE_PREVIEW_PORT).
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
@@ -49,7 +49,7 @@ const server=createServer(async(req,res)=>{
 });
 server.on('upgrade',(req,socket,head)=>wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws)));
 wss.on('connection',ws=>ws.send(JSON.stringify({type:'init',devices:[device],entries,mocksByDevice:{[device.deviceId]:mocks},breakpointsByDevice:{[device.deviceId]:breakpoints},pausedHits:[]})));
-await new Promise(resolve=>server.listen(preview?Number(process.env.SNIFFER_PREVIEW_PORT??5200):0,'127.0.0.1',resolve));
+await new Promise(resolve=>server.listen(preview?Number(process.env.WAFFLE_PREVIEW_PORT??5200):0,'127.0.0.1',resolve));
 const url=`http://127.0.0.1:${server.address().port}`;
 if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`)}else{
  const browser=await chromium.launch({channel:'chrome',headless:true});
@@ -57,9 +57,10 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
  const errors=[];
  try{
   page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>localStorage.setItem('sniffer-device','body-test'));
+  await page.addInitScript(()=>localStorage.setItem('waffle-device','body-test'));
   await page.goto(url);
   await page.locator('tbody tr').filter({hasText:'/messages'}).click();
+  assert.ok(await page.locator('.mock-action-trigger use').evaluate(icon => icon.getBBox().width > 0), 'mock dropdown arrow is painted');
   await page.getByRole('button',{name:'Mock this path',exact:true}).click();
   assert.equal(await page.locator('.rule-conditions').evaluate(el=>el.open),false,'Path only starts collapsed');
   await page.waitForResponse(r=>r.url().endsWith('/api/mocks')&&r.status()===200);
@@ -104,7 +105,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
    assert.equal(await page.locator('.rule-conditions > summary').evaluate(el=>getComputedStyle(el).opacity),'1','enabled summary restores full opacity');
   };
   await assertDisabledConditions();
-  await page.screenshot({path:'/tmp/sniffer-progressive-http.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-progressive-http.png',fullPage:true});
   await page.locator('.rule-conditions summary').focus();
   await page.keyboard.press('Enter');
   const condition=page.getByRole('textbox',{name:'Body conditions',exact:true});
@@ -145,7 +146,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   await condition.fill('{"limit":20}');
   await page.getByRole('tabpanel',{name:'Body conditions',exact:true}).getByRole('button',{name:'Pretty JSON',exact:true}).click();
   await page.waitForResponse(r=>r.url().endsWith('/api/mocks')&&r.status()===200);
-  await page.screenshot({path:'/tmp/sniffer-http-body-tabs.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-http-body-tabs.png',fullPage:true});
   await page.locator('.rule-conditions summary').click();
   const httpDelay=page.getByRole('textbox',{name:'Delay ms',exact:true});
   await httpDelay.fill('125');
@@ -183,7 +184,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   assert.equal(await page.locator('.rule-conditions').getAttribute('open'),null,'socket conditions start collapsed');
   assert.equal(await page.locator('.rule-tabs').getByRole('textbox',{name:'Delay ms',exact:true}).isVisible(),true,'Socket delay stays in the response toolbar');
   await assertDisabledConditions();
-  await page.screenshot({path:'/tmp/sniffer-progressive-socket.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-progressive-socket.png',fullPage:true});
   await page.locator('.rule-conditions summary').click();
   await page.getByTitle('Close',{exact:true}).click();
   await page.getByRole('button',{name:/Socket Mocks/}).click();
@@ -240,6 +241,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   assert.equal(await page.locator('.mock-identity').count(),1,'push settings use the shared identity surface');
   assert.equal(await page.locator('.mock-response').count(),1,'push payload uses the shared response surface');
   assert.equal(await page.getByRole('button',{name:'Send',exact:true}).isDisabled(),true,'push still needs a live connection');
+  assert.ok(await page.locator('.mock-identity use').evaluateAll(icons => icons.length >= 4 && icons.every(icon => icon.getBBox().width > 0)), 'push editor controls have visible icons');
   const pushPayload=page.getByRole('textbox',{name:'Push payload',exact:true});
   await pushPayload.fill('{"message":"hello"}');
   await page.getByRole('button',{name:'Pretty JSON',exact:true}).click();
@@ -248,7 +250,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   await pushPayload.focus();await pushPayload.press('End');
   await page.getByTitle('Insert ${now} — current time, ISO-8601 UTC',{exact:true}).click();
   assert.ok((await pushPayload.inputValue()).includes('${now}'),'push placeholders still insert into payload');
-  await page.screenshot({path:'/tmp/sniffer-mock-b-push.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-mock-b-push.png',fullPage:true});
   await page.getByTitle('Delete',{exact:true}).click();
   await page.getByText('No push events yet',{exact:false}).waitFor();
   await page.setViewportSize({width:1100,height:740});
@@ -293,7 +295,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   await page.getByRole('button',{name:'Choose conditions for mock this request',exact:true}).click();
   const menuBox=await page.getByRole('menu',{name:'Mock conditions'}).boundingBox();
   assert.ok(menuBox.x>=0&&menuBox.x+menuBox.width<=1100,'split menu fits the viewport');
-  await page.screenshot({path:'/tmp/sniffer-split-actions.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-split-actions.png',fullPage:true});
   await page.keyboard.press('Escape');
   const armed=page.waitForResponse(r=>r.url().endsWith('/api/breakpoints')&&r.status()===200);
   await page.getByRole('button',{name:'Break on this path',exact:true}).click();await armed;
@@ -339,7 +341,7 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   assert.equal(mocks.http.some(r=>r.id===copyId),false,'delete removes only the duplicate ID');
   assert.deepEqual(await numbered(),Array.from({length:originalCount},(_,i)=>i+1),'deletion renumbers without gaps');
   await page.setViewportSize({width:1440,height:1000});
-  await page.screenshot({path:'/tmp/sniffer-mock-b-http.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-mock-b-http.png',fullPage:true});
   await page.getByTitle('Close',{exact:true}).click();
   await page.locator('nav.tabs').getByRole('button',{name:/^Socket,/}).click();
   await page.getByRole('button',{name:/Socket Mocks/}).click();
@@ -348,11 +350,11 @@ if(preview){console.log(`HTTP body mock preview: ${url} (in-memory sample data)`
   assert.equal(await page.locator('.mock-identity .rule-number').innerText(),'#2','socket arrow navigation');
   await page.keyboard.press('ArrowUp');
   assert.equal(await page.locator('.mock-identity .rule-number').innerText(),'#1');
-  await page.screenshot({path:'/tmp/sniffer-mock-b-socket.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-mock-b-socket.png',fullPage:true});
   assert.deepEqual(errors,[]);
   console.log('PASS: HTTP/Socket progressive sections, persisted expansion and tabs, matching panel geometry, split action defaults, selected prefill, keyboard controls, breakpoint scope, autosave, hidden errors, timing, reply modes, placeholders, export/import and old SDK notice.');
  }catch(error){
-  await page.screenshot({path:'/tmp/sniffer-http-body-failure.png',fullPage:true});
+  await page.screenshot({path:'/tmp/waffle-http-body-failure.png',fullPage:true});
   console.error(errors,await page.locator('body').innerText());
   throw error;
  }finally{

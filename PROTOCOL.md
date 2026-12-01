@@ -1,6 +1,6 @@
 English | [繁體中文](PROTOCOL.zh-TW.md)
 
-# Sniffer Wire Protocol v1
+# Waffle Wire Protocol v1
 
 Each WebSocket text frame contains one JSON object with a `type` field. The daemon serves these routes on port 9091 by default:
 
@@ -15,7 +15,7 @@ Each WebSocket text frame contains one JSON object with a `type` field. The daem
 | `/`         | UI static files |
 
 **USB (physical iOS device).** usbmuxd can only connect *into* a device port, so roles
-flip: the SDK listens on `127.0.0.1:9092` (`SNIFFER_USB_PORT`, both sides) and the daemon
+flip: the SDK listens on `127.0.0.1:9092` (`WAFFLE_USB_PORT`, both sides) and the daemon
 dials it and performs the WebSocket client handshake (`GET /device`). After that the protocol
 is identical. The SDK serves one session at a time; while an outbound `/device` session is
 live, USB dial-ins are closed and the daemon retries on its next 5 s poll.
@@ -30,7 +30,7 @@ The SDK sends another `hello` on the same connection when a plugin registers new
 ```jsonc
 // first message after connecting
 { "type": "hello", "deviceId": "279f756", "deviceName": "sdk_gphone64_arm64",
-  "platform": "android", "appId": "dev.weiqi.sniffer.sample", "sdkVersion": "0.1.0",
+  "platform": "android", "appId": "dev.weiqi.waffle.sample", "sdkVersion": "1.0.0",
   "capabilities": ["http", "socketio", "ktor-ws"] }
 
 // HTTP: request and response are sent separately, correlated by id
@@ -202,7 +202,7 @@ DELETE /api/devices/<deviceId> remove a device, disconnect it if online
 
 ## MCP
 
-`sniffer mcp` exposes the daemon through stdio. It uses the REST routes above;
+`waffle mcp` exposes the daemon through stdio. It uses the REST routes above;
 there are no additional device messages or SDK changes for MCP. Tools cover traffic reads,
 HTTP and Socket mocks, push events, and response breakpoints.
 See [MCP setup and tool schemas](server/daemon/MCP.md). MCP never requests raw

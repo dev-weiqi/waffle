@@ -1,6 +1,6 @@
 [English](PROTOCOL.md) | 繁體中文
 
-# Sniffer 傳輸協定 v1
+# Waffle 傳輸協定 v1
 
 每則訊息都是 WebSocket 文字訊框，承載含有 `type` 欄位的 JSON 物件，不另加外層封裝。
 背景服務預設在連接埠 9091 提供以下入口：
@@ -15,7 +15,7 @@
 | `/socket.io` | socket.io 測試伺服器 |
 | `/` | 介面靜態檔案 |
 
-**USB（iOS 實機）。** usbmuxd 只能連入裝置的連接埠，因此角色對調：SDK 在 `127.0.0.1:9092` 監聽（兩端皆使用 `SNIFFER_USB_PORT`），背景服務主動連入並執行 WebSocket 用戶端交握（`GET /device`）。之後使用相同協定。SDK 一次只服務一個工作階段，已有向外連線的 `/device` 工作階段時，USB 連入會被關閉，背景服務會在下一次 5 秒輪詢時重試。
+**USB（iOS 實機）。** usbmuxd 只能連入裝置的連接埠，因此角色對調：SDK 在 `127.0.0.1:9092` 監聽（兩端皆使用 `WAFFLE_USB_PORT`），背景服務主動連入並執行 WebSocket 用戶端交握（`GET /device`）。之後使用相同協定。SDK 一次只服務一個工作階段，已有向外連線的 `/device` 工作階段時，USB 連入會被關閉，背景服務會在下一次 5 秒輪詢時重試。
 
 時間戳記以 Unix epoch 起算的毫秒表示。內容為字串，二進位內容為 `null`。超過 **1 MB** 的內容會被截斷，並標記 `bodyTruncated: true`。
 
@@ -26,7 +26,7 @@
 ```jsonc
 // first message after connecting
 { "type": "hello", "deviceId": "279f756", "deviceName": "sdk_gphone64_arm64",
-  "platform": "android", "appId": "dev.weiqi.sniffer.sample", "sdkVersion": "0.1.0",
+  "platform": "android", "appId": "dev.weiqi.waffle.sample", "sdkVersion": "1.0.0",
   "capabilities": ["http", "socketio", "ktor-ws"] }
 
 // HTTP: request and response are sent separately, correlated by id
@@ -197,7 +197,7 @@ DELETE /api/devices/<deviceId> 移除裝置，在線上時也中斷連線
 
 ## MCP
 
-`sniffer mcp` 透過 stdio 提供上述 REST 功能，不新增裝置訊息，也不需要為 MCP 修改 SDK。工具涵蓋流量、HTTP 與 Socket 模擬、事件注入及回應斷點。
+`waffle mcp` 透過 stdio 提供上述 REST 功能，不新增裝置訊息，也不需要為 MCP 修改 SDK。工具涵蓋流量、HTTP 與 Socket 模擬、事件注入及回應斷點。
 
 設定與完整參數見 [MCP 說明](server/daemon/MCP.zh-TW.md)。MCP 不會要求未遮罩的流量，狀態查詢使用 `redact=1`。自訂敏感欄位必須設在背景服務，不是 MCP 程序。遮罩只能處理已知格式，無法保證移除所有機密或圖片內容。
 

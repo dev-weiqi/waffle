@@ -5,13 +5,13 @@ import { fileURLToPath } from 'node:url'
 
 const electronRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const repoRoot = resolve(electronRoot, '../..')
-const sourceSvg = join(repoRoot, 'server', 'ui', 'public', 'sniffer.svg')
+const sourceSvg = join(repoRoot, 'server', 'ui', 'public', 'waffle.svg')
 const outDir = join(electronRoot, 'build', 'icon')
-const iconset = join(outDir, 'sniffer.iconset')
-const icns = join(outDir, 'sniffer.icns')
+const iconset = join(outDir, 'waffle.iconset')
+const icns = join(outDir, 'waffle.icns')
 
 if (!existsSync(sourceSvg)) {
-  throw new Error(`Missing Sniffer icon source: ${sourceSvg}`)
+  throw new Error(`Missing Waffle icon source: ${sourceSvg}`)
 }
 
 rmSync(iconset, { recursive: true, force: true })
@@ -25,7 +25,7 @@ mkdirSync(iconset, { recursive: true })
 const ART = 824 / 1024
 const inner = readFileSync(sourceSvg, 'utf8').replace(/^<\?xml[^>]*\?>\s*/, '')
 const inset = (1 - ART) / 2 * 1024
-const paddedSvg = join(outDir, 'sniffer-padded.svg')
+const paddedSvg = join(outDir, 'waffle-padded.svg')
 writeFileSync(paddedSvg, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">` +
   `<svg x="${inset}" y="${inset}" width="${ART * 1024}" height="${ART * 1024}">${inner}</svg></svg>`)
 

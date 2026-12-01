@@ -8,7 +8,7 @@ export async function handleTest(
   res: ServerResponse,
   url: URL,
   deps: {
-    snifferIcon?: string
+    waffleIcon?: string
     readFileSync?: (file: string) => Buffer
     makePng?: (w: number, h: number, r: number, g: number, b: number) => Buffer
     now?: () => number
@@ -39,8 +39,8 @@ export async function handleTest(
   }
   if (url.pathname === '/test/error') return json(res, 500, { error: 'boom' })
   if (url.pathname === '/test/image') {
-    if (deps.snifferIcon) {
-      const icon = (deps.readFileSync ?? defaultReadFileSync)(deps.snifferIcon)
+    if (deps.waffleIcon) {
+      const icon = (deps.readFileSync ?? defaultReadFileSync)(deps.waffleIcon)
       res.writeHead(200, {
         'content-type': 'image/svg+xml; charset=utf-8',
         'content-length': icon.length,

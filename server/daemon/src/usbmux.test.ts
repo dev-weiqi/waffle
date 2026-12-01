@@ -63,7 +63,7 @@ assertEqual(parsePlist('<plist version="1.0"><dict><key>MessageType</key><string
   { MessageType: 'Result', Number: 0 }, 'compact Result reply')
 
 // our own encoding round-trips through the parser
-const msg = { ClientVersionString: 'sniffer', ProgName: 'sniffer', MessageType: 'Connect', DeviceID: 7, PortNumber: 0x8423 }
+const msg = { ClientVersionString: 'waffle', ProgName: 'waffle', MessageType: 'Connect', DeviceID: 7, PortNumber: 0x8423 }
 assertEqual(parsePlist(encodePlist(msg)), msg, 'encode/parse round trip')
 
 // framing: header + payload, and a reply split across chunks is only returned once complete

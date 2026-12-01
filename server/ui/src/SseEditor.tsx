@@ -36,7 +36,7 @@ export function SseEditor({ value, onChange }: { value: MockSseStream; onChange:
           <label className="field">Retry ms <input className="w-delay" aria-label="SSE retry ms" type="number" min="0" max="300000" placeholder="Optional" value={event.retry ?? ''} onChange={e => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 0 && n <= 300000) update({ retry: e.target.value === '' ? undefined : n }) }} /></label>
         </div>
         <label className="field">Data</label><textarea className="mono rule-response-editor" rows={14} aria-label="SSE event data" value={event.data} maxLength={524288} onChange={e => update({ data: e.target.value })} />
-        <p className="hint">Enter plain text or JSON. Sniffer adds the SSE field prefixes and blank line. Retry is a client reconnect hint, not an event delay.</p>
+        <p className="hint">Enter plain text or JSON. Waffle adds the SSE field prefixes and blank line. Retry is a client reconnect hint, not an event delay.</p>
       </div>
     </div>
   </>

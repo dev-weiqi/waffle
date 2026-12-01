@@ -68,10 +68,10 @@ export function useListKeys(ids: string[], selectedId: string | null, select: (i
 /** Draggable detail-pane width, persisted across sessions. */
 export function useDetailWidth() {
   const [width, setWidth] = useState(() => {
-    const saved = Number(localStorage.getItem('sniffer-detail-w'))
+    const saved = Number(localStorage.getItem('waffle-detail-w'))
     return saved >= 320 ? saved : 420
   })
-  useEffect(() => { localStorage.setItem('sniffer-detail-w', String(width)) }, [width])
+  useEffect(() => { localStorage.setItem('waffle-detail-w', String(width)) }, [width])
   const startDrag = (e: { preventDefault(): void }) => {
     e.preventDefault()
     const onMove = (ev: MouseEvent) => {

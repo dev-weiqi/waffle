@@ -1,15 +1,15 @@
-// Regenerates docs/assets/sniffer-api-preview.png against the current UI.
+// Regenerates docs/assets/waffle-api-preview.png against the current UI.
 //
-//   npm --prefix server/ui run build      # the daemon serves ../ui/dist
-//   node scripts/readme-preview.mjs
+//   npm run preview:readme
 //
 // Self-contained: starts its own daemon on a spare port with an isolated HOME (your real
-// ~/.sniffer is never touched), stages a fake device with the traffic shown in the README,
+// ~/.waffle is never touched), stages a fake device with the traffic shown in the README,
 // screenshots the real UI, wraps it in the hero + mac window chrome, and cleans up after
 // itself. Uses playwright-core from server/daemon's devDependencies and whichever Chromium
 // the Playwright cache has (falling back to installed Chrome).
 
 import { spawn } from 'node:child_process'
+import { createInterface } from 'node:readline'
 import { createRequire } from 'node:module'
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -22,7 +22,7 @@ const WebSocket = require('ws')
 const ROOT = new URL('..', import.meta.url).pathname
 const PORT = 9094
 const BASE = `http://localhost:${PORT}`
-const OUT = join(ROOT, 'docs/assets/sniffer-api-preview.png')
+const OUT = join(ROOT, 'docs/assets/waffle-api-preview.png')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 function chromiumExecutable() {
@@ -40,26 +40,27 @@ function chromiumExecutable() {
 }
 
 // ---- daemon on a spare port, isolated HOME ----
-const fakeHome = mkdtempSync(join(tmpdir(), 'sniffer-preview-'))
-const daemon = spawn('npx', ['tsx', 'src/server.ts'], {
+const fakeHome = mkdtempSync(join(tmpdir(), 'waffle-preview-'))
+const daemon = spawn(process.execPath, ['--import', 'tsx', 'src/server.ts'], {
   cwd: join(ROOT, 'server/daemon'),
   env: {
     ...process.env,
     HOME: fakeHome,
     PORT: String(PORT),
-    SNIFFER_NO_OPEN: '1',
-    SNIFFER_DESKTOP: '1', // drops the "Dev" badge from the brand
+    WAFFLE_BIND: '127.0.0.1',
+    WAFFLE_NO_OPEN: '1',
+    WAFFLE_DESKTOP: '1', // drops the "Dev" badge from the brand
   },
-  stdio: 'ignore',
+  stdio: ['ignore', 'pipe', 'inherit'],
 })
 process.on('exit', () => { daemon.kill(); rmSync(fakeHome, { recursive: true, force: true } ) })
 
-for (let i = 0; ; i++) {
-  try { await fetch(`${BASE}/api/state`); break } catch {
-    if (i > 40) throw new Error('daemon did not come up')
-    await sleep(500)
-  }
+// Only seed a daemon started by this run, even if another process owns the preview port.
+let ready = false
+for await (const line of createInterface({ input: daemon.stdout })) {
+  if (line === `Waffle daemon: ${BASE}`) { ready = true; break }
 }
+if (!ready) throw new Error('Preview daemon did not start')
 
 // ---- staged device and traffic (times match the shot: 04:15:48.898 local, today) ----
 const day = new Date(); day.setHours(4, 15, 48, 898)
@@ -71,7 +72,7 @@ await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej) })
 const send = m => ws.send(JSON.stringify(m))
 send({
   type: 'hello', deviceId: 'previewpx9', deviceName: 'Pixel 9 Pro', platform: 'android',
-  appId: 'com.example.checkout', sdkVersion: '0.5.2', capabilities: ['http', 'socketio'],
+  appId: 'com.example.checkout', sdkVersion: '1.0.0', capabilities: ['http', 'socketio'],
 })
 await sleep(300)
 
@@ -116,7 +117,10 @@ const exe = chromiumExecutable()
 const browser = await chromium.launch(exe ? { executablePath: exe } : { channel: 'chrome' })
 const page = await browser.newPage({ viewport: { width: 1480, height: 710 }, deviceScaleFactor: 2 })
 // a roomier detail pane, so the toolbar and body clear the window edge instead of clipping
-await page.addInitScript(() => localStorage.setItem('sniffer-detail-w', '620'))
+await page.addInitScript(() => {
+  localStorage.setItem('waffle-device', 'previewpx9')
+  localStorage.setItem('waffle-detail-w', '620')
+})
 await page.goto(BASE)
 await sleep(700)
 await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'))
@@ -129,7 +133,7 @@ await sleep(600)
 const appShot = await page.screenshot()
 
 // ---- hero + mac window chrome around it ----
-const svg = readFileSync(join(ROOT, 'server/ui/public/sniffer.svg'))
+const svg = readFileSync(join(ROOT, 'server/ui/public/waffle.svg'))
 const wrapper = `<!doctype html><meta charset="utf-8"><style>
   * { margin: 0; box-sizing: border-box; }
   body {
@@ -151,7 +155,7 @@ const wrapper = `<!doctype html><meta charset="utf-8"><style>
 </style>
 <div class="hero">
   <img src="data:image/svg+xml;base64,${svg.toString('base64')}">
-  <h1>Sniffer Monitor</h1><span>live requests, response bodies, cURL, and one-click mocks</span>
+  <h1>Waffle Monitor</h1><span>live requests, response bodies, cURL, and one-click mocks</span>
 </div>
 <div class="win">
   <div class="bar">

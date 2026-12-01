@@ -1,40 +1,42 @@
-/* light palette: cool-gray layering, colors darkened for contrast on white */
+/* light palette: muted taupe surfaces with brown accents, colors darkened for contrast on white */
 :root {
   color-scheme: light;
-  --bg: #f3f4f7;
+  --bg: #f8f6f5;
   --bg-panel: #ffffff;
-  --bg-alt: #eceef2;
-  --hover: #f5f6f9;
-  --border: #e2e4ea;
-  --text: #1a1c22;
-  --text-dim: #70737c;
-  --accent: #5b48d9;
-  --accent-soft: #edeafc;
+  --bg-alt: #f1ece9;
+  --hover: #f8f5f3;
+  --border: #ded6d2;
+  --text: #302a27;
+  --text-dim: #6b605b;
+  --accent: #79502f;
+  --on-accent: #fff;
+  --accent-soft: #eaded7;
   --ok: #147a3d;
   --warn: #b45309;
   --err: #d92626;
   --info: #1d5bd8;
-  --mock: #6d5ae6;
+  --mock: #875224;
   font-size: 15px;
 }
 
 /* explicit toggle via data-theme; default is light */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #17171a;
-  --bg-panel: #1e1e22;
-  --bg-alt: #26262b;
-  --hover: #232327;
-  --border: #333338;
-  --text: #e6e6ea;
-  --text-dim: #8a8a93;
-  --accent: #8f7cf5;
-  --accent-soft: #2d2848;
+  --bg: #201a16;
+  --bg-panel: #29211c;
+  --bg-alt: #342a22;
+  --hover: #372c23;
+  --border: #504135;
+  --text: #f4e9da;
+  --text-dim: #baaa98;
+  --accent: #edb76e;
+  --on-accent: #352419;
+  --accent-soft: #463122;
   --ok: #34d399;
   --warn: #fbbf24;
   --err: #f87171;
   --info: #60a5fa;
-  --mock: #a695ff;
+  --mock: #e4b784;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -264,8 +266,8 @@ button.danger:hover { color: var(--err); border-color: color-mix(in srgb, var(--
   padding: 1px 7px; margin-left: 4px; color: var(--text-dim);
 }
 .tabs button[data-active] .count:not(.accent) { background: var(--bg-panel); }
-.count.accent { background: var(--accent); color: #fff; }
-.tabs button[data-active] .count.accent { background: var(--accent); color: #fff; }
+.count.accent { background: var(--accent); color: var(--on-accent); }
+.tabs button[data-active] .count.accent { background: var(--accent); color: var(--on-accent); }
 
 /* ---------- layout ---------- */
 
@@ -284,7 +286,7 @@ button.danger:hover { color: var(--err); border-color: color-mix(in srgb, var(--
 }
 .update-banner button.ghost:hover { border-color: var(--text-dim); background: var(--hover); }
 .update-banner .update-go {
-  background: var(--accent); color: #fff; border: 1px solid var(--accent);
+  background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent);
 }
 .update-banner .update-go:hover { filter: brightness(1.08); }
 
@@ -522,7 +524,7 @@ button.filter-btn { width: 20px; height: 20px; padding: 0; align-items: center; 
 .mock-action, .detail-break-action { display: flex; }
 .mock-action-buttons { display: flex; }
 .mock-action-buttons > button, .detail-break-action > button { height: 32px; }
-.mock-action-buttons > button { background: var(--accent); border-color: var(--accent); color: #fff; }
+.mock-action-buttons > button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .mock-action-buttons > button:hover { filter: brightness(.94); }
 .mock-action-main { border-radius: 5px 0 0 5px; }
 .mock-action-trigger { border-radius: 0 5px 5px 0; width: 32px; padding: 0; }
@@ -585,7 +587,7 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
 }
 .bp-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
 .bp-btn { border: 1px solid var(--border); background: var(--bg-alt); color: var(--text); border-radius: 6px; padding: 5px 12px; cursor: pointer; }
-.bp-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.bp-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .bp-btn.danger { color: var(--err); border-color: var(--err); }
 
 .detail-section { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
@@ -631,45 +633,31 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
 /* ---------- socket ---------- */
 
 .conn-bar {
-  --conn-border: #a2afac;
-  --conn-ink: #4d605b;
-  --conn-selected: #f4f8f6;
-  --conn-selected-border: #738e83;
-  --conn-active-ink: #344e43;
   --conn-dot: #628775;
-  --conn-hover: #f0f4f2;
-  --conn-count: #e0e8e4;
   display: flex; gap: 8px; flex-wrap: wrap;
   padding: 8px 10px; border-bottom: 1px solid var(--border);
   background: var(--bg-panel); flex-shrink: 0;
 }
 :root[data-theme="dark"] .conn-bar {
-  --conn-border: #50635c;
-  --conn-ink: #b8c9c2;
-  --conn-selected: #28302d;
-  --conn-selected-border: #8ba99a;
-  --conn-active-ink: #d7e9df;
   --conn-dot: #8faf9d;
-  --conn-hover: #27312c;
-  --conn-count: #35473d;
 }
 .conn-chip {
   display: inline-flex; align-items: center; gap: 7px; max-width: 100%;
   font-size: 12px; padding: 4px 12px; min-height: 30px; border-radius: 20px;
-  background: var(--bg-panel); border: 1px solid var(--conn-border); color: var(--conn-ink);
+  background: var(--bg-panel); border: 1px solid var(--bg-alt); color: var(--text-dim);
   cursor: pointer; font-family: inherit; white-space: normal;
 }
-.conn-chip:hover { background: var(--conn-hover); border-color: var(--conn-selected-border); }
+.conn-chip:hover { background: var(--bg-alt); border-color: var(--border); }
 .conn-chip[data-active] {
-  background: var(--conn-selected); border-color: var(--conn-selected-border);
-  color: var(--conn-active-ink);
+  background: color-mix(in srgb, var(--accent-soft) 50%, var(--bg-panel)); border-color: var(--bg-alt);
+  color: var(--accent);
 }
-.conn-chip:focus-visible { outline: 2px solid var(--conn-selected-border); outline-offset: 2px; }
+.conn-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .conn-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--conn-dot); }
 .conn-endpoint { min-width: 0; overflow-wrap: anywhere; text-align: left; }
 .conn-transport { font-size: 10px; opacity: .85; flex: none; }
-.conn-count { font-size: 10px; padding: 0 5px; min-width: 21px; border-radius: 8px; background: var(--conn-count); color: var(--conn-ink); flex: none; }
-.conn-chip[data-active] .conn-count { color: var(--conn-active-ink); font-weight: 600; }
+.conn-count { font-size: 10px; padding: 0 5px; min-width: 21px; font-variant-numeric: tabular-nums; flex: none; }
+.conn-chip[data-active] .conn-count { color: var(--accent); font-weight: 600; }
 
 .push-form {
   margin-top: auto;
@@ -692,7 +680,8 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
-.mocks-btn[data-active="true"] .mocks-enabled-count { color: var(--ok); }
+.mocks-btn[data-active="true"] .mocks-enabled-count { color: #496b58; }
+:root[data-theme="dark"] .mocks-btn[data-active="true"] .mocks-enabled-count { color: #91a398; }
 
 .modal.mocks-modal {
   width: min(1280px, calc(100vw - 40px));
@@ -1154,10 +1143,10 @@ button.modal-danger:hover {
   filter: brightness(1.1);
 }
 button.modal-primary {
-  background: var(--accent); border-color: var(--accent); color: #fff;
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
 }
 button.modal-primary:hover {
-  background: var(--accent); border-color: var(--accent); color: #fff;
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
   filter: brightness(1.08);
 }
 .modal.import-result { margin: auto; padding: 26px; width: min(400px, calc(100vw - 40px)); }
@@ -1255,8 +1244,8 @@ button.modal-primary:hover {
   border-radius: 5px; cursor: pointer; white-space: nowrap; text-align: left;
 }
 .ctx-item svg { flex: none; color: var(--text-dim); }
-.ctx-item:hover:not(:disabled), .ctx-item:focus-visible { background: var(--accent); color: #fff; outline: none; }
-.ctx-item:hover:not(:disabled) svg, .ctx-item:focus-visible svg { color: #fff; }
+.ctx-item:hover:not(:disabled), .ctx-item:focus-visible { background: var(--accent); color: var(--on-accent); outline: none; }
+.ctx-item:hover:not(:disabled) svg, .ctx-item:focus-visible svg { color: var(--on-accent); }
 
 /* Main-tab leading icons (HttpIcon / SocketIcon reused from the mocks modal) */
 .tabs button { display: inline-flex; align-items: center; gap: 6px; }

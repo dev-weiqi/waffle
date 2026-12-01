@@ -15,6 +15,7 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.get().kotlin.srcDir("../sample-shared/kotlin")
         commonMain.dependencies {
             implementation(project(":core"))
             implementation(project(":ktor"))
@@ -36,16 +37,17 @@ kotlin {
 }
 
 android {
-    namespace = "dev.weiqi.sniffer.samplecmp"
+    sourceSets["main"].res.srcDir("../sample-shared/res")
+    namespace = "dev.weiqi.waffle.samplecmp"
     // okhttp 5.5 (pulled in by engine-defaults on Android) needs compileSdk 37
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.weiqi.sniffer.samplecmp"
+        applicationId = "dev.weiqi.waffle.samplecmp"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
     }
 
     compileOptions {

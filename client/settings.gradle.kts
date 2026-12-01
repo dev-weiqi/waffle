@@ -1,4 +1,4 @@
-rootProject.name = "sniffer-client"
+rootProject.name = "waffle-client"
 
 pluginManagement {
     repositories {

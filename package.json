@@ -1,11 +1,13 @@
 {
-  "name": "sniffer",
+  "name": "waffle",
   "private": true,
   "scripts": {
     "test": "npm run test:client && npm run test:server",
     "test:client": "cd client && ./gradlew jvmTest test",
     "test:server": "npm --prefix server/ui run test:unit && npm --prefix server/daemon run test:unit",
     "setup": "cd server/daemon && npm install && cd ../ui && npm install && npm run build",
+    "preview:readme": "npm --prefix server/ui run build && node scripts/readme-preview.mjs",
     "start": "node scripts/start.mjs"
-  }
+  },
+  "version": "1.0.0"
 }

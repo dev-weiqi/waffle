@@ -245,10 +245,10 @@ async function defaultDaemon(base: string, path: string, init?: RequestInit): Pr
 }
 
 export function createMcpRuntime(options: McpRuntimeOptions = {}) {
-  const port = options.port ?? Number(process.env.SNIFFER_PORT ?? process.env.PORT ?? 9091)
-  const host = options.host ?? process.env.SNIFFER_HOST ?? '127.0.0.1'
+  const port = options.port ?? Number(process.env.WAFFLE_PORT ?? process.env.PORT ?? 9091)
+  const host = options.host ?? process.env.WAFFLE_HOST ?? '127.0.0.1'
   const base = options.base ?? `http://${host}:${port}`
-  const appId = options.appId !== undefined ? options.appId : process.env.SNIFFER_APP_ID || null
+  const appId = options.appId !== undefined ? options.appId : process.env.WAFFLE_APP_ID || null
   const daemon = options.daemon ?? ((path: string, init?: RequestInit) => defaultDaemon(base, path, init))
   const randomId = options.randomId ?? randomUUID
   const put = (path: string, body: unknown) =>
@@ -306,7 +306,7 @@ export function createMcpRuntime(options: McpRuntimeOptions = {}) {
             endedAt: state.endedAt, generatedAt: Date.now(), ended: state.ended, connected: state.connected,
             supported: state.supported, ready: state.ready, acknowledged: state.acknowledged,
             revision: state.revision, omittedRuleIds: state.omittedRuleIds, rules, ...evidence }
-          const markdown = ['# Sniffer verification evidence', '',
+          const markdown = ['# Waffle verification evidence', '',
             '```json', JSON.stringify(summary, null, 2), '```', '',
             'Counts cover retained matching evidence only, not response completion or UI success.',
             'Evidence is in memory, resets when the daemon restarts, and retains at most 1000 hits across all devices.',

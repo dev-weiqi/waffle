@@ -25,7 +25,7 @@ function fakeRes() {
   }
 }
 
-const uiDist = '/tmp/sniffer-ui'
+const uiDist = '/tmp/waffle-ui'
 let existing = new Set<string>()
 let readFilePath = ''
 const existsSync = (file: string) => existing.has(file)

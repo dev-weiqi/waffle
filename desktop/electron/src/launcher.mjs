@@ -48,7 +48,7 @@ export function daemonLaunchConfig({
     const cwd = daemonDir ?? bundledDaemonCwd(resourcesPath)
     return {
       file: electronExecPath,
-      args: [join(cwd, 'bin', 'sniffer.js')],
+      args: [join(cwd, 'bin', 'waffle.js')],
       cwd,
     }
   }
@@ -65,14 +65,14 @@ export function createDaemonEnv(parentEnv, port, { isPackaged = false } = {}) {
   const env = {
     ...parentEnv,
     PORT: String(port),
-    SNIFFER_NO_OPEN: '1',
+    WAFFLE_NO_OPEN: '1',
   }
   if (isPackaged) env.ELECTRON_RUN_AS_NODE = '1'
-  if (isPackaged) env.SNIFFER_DESKTOP = '1'
+  if (isPackaged) env.WAFFLE_DESKTOP = '1'
   return env
 }
 
-export function isSnifferState(value) {
+export function isWaffleState(value) {
   return Boolean(
     value &&
       typeof value === 'object' &&
@@ -109,7 +109,7 @@ export async function waitForDaemon({ url, child, fetchFn = fetch, timeoutMs = 1
   const startedAt = Date.now()
   if (child) {
     // Older bundled daemons already log this from server.listen; no daemon upgrade is required.
-    // A health response alone could belong to another Sniffer occupying the same port.
+    // A health response alone could belong to another Waffle occupying the same port.
     await new Promise((resolve, reject) => {
       let output = ''
       const done = error => {
@@ -120,13 +120,13 @@ export async function waitForDaemon({ url, child, fetchFn = fetch, timeoutMs = 1
         if (error) reject(error)
         else resolve()
       }
-      const onExit = (code, signal) => done(new Error(`Sniffer daemon exited before listening (${signal ?? code}) at ${url}`))
+      const onExit = (code, signal) => done(new Error(`Waffle daemon exited before listening (${signal ?? code}) at ${url}`))
       const onData = data => {
         output += data.toString()
-        if (output.includes('Sniffer daemon: http://localhost:')) done()
+        if (/Waffle daemon: http:\/\/localhost:/.test(output)) done()
         output = output.slice(-256)
       }
-      const timer = setTimeout(() => done(new Error(`Sniffer daemon did not start listening at ${url}`)), timeoutMs)
+      const timer = setTimeout(() => done(new Error(`Waffle daemon did not start listening at ${url}`)), timeoutMs)
       child.stdout?.on('data', onData)
       child.once('error', done)
       child.once('exit', onExit)
@@ -137,13 +137,13 @@ export async function waitForDaemon({ url, child, fetchFn = fetch, timeoutMs = 1
   while (Date.now() - startedAt < timeoutMs) {
     try {
       const response = await fetchFn(`${url}/api/state`)
-      if (response.ok && isSnifferState(await response.json())) return
+      if (response.ok && isWaffleState(await response.json())) return
     } catch (error) {
       lastError = error
     }
     await delay(intervalMs)
   }
-  throw new Error(`Sniffer daemon did not become ready at ${url}${lastError ? `: ${lastError}` : ''}`)
+  throw new Error(`Waffle daemon did not become ready at ${url}${lastError ? `: ${lastError}` : ''}`)
 }
 
 export function stopDaemon(child) {

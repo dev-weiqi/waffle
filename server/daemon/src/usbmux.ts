@@ -11,7 +11,7 @@ import { WebSocket } from 'ws'
  * (length incl. header, version=1, type=8 (plist), tag). `Connect` turns the socket into the tunnel.
  */
 const USBMUXD = process.platform === 'win32' ? { host: '127.0.0.1', port: 27015 } : { path: '/var/run/usbmuxd' }
-const CLIENT = { ClientVersionString: 'sniffer', ProgName: 'sniffer' }
+const CLIENT = { ClientVersionString: 'waffle', ProgName: 'waffle' }
 
 export interface UsbDevice { id: number; serial: string }
 
