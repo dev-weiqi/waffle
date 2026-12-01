@@ -43,9 +43,9 @@ node server/daemon/bin/waffle.js start
 }
 ```
 
-替換絕對路徑與 App ID。`env` 可省略。以上 JSON 適用於使用 `mcpServers` 的用戶端，其他用戶端可在 MCP 設定中填入相同的執行檔、參數與環境變數。已安裝且包含此功能的套件可改用 `"command": "waffle", "args": ["mcp"]`，或 `"command": "npx", "args": ["-y", "@dev-weiqi/waffle", "mcp"]`。
+替換絕對路徑與 App ID。`env` 可省略。以上 JSON 適用於使用 `mcpServers` 的用戶端，其他用戶端可在 MCP 設定中填入相同的執行檔、參數與環境變數。已安裝的套件可改用 `"command": "waffle", "args": ["mcp"]`，或 `"command": "npx", "args": ["-y", "@dev-weiqi/waffle", "mcp"]`。
 
-MCP 自 0.8.0 起提供。`waffle mcp` 不會啟動背景服務，stdout 僅供 MCP 訊息使用。
+`waffle mcp` 不會啟動背景服務，stdout 僅供 MCP 訊息使用。
 
 也可以連接桌面 App 正在執行的背景服務，將 `WAFFLE_PORT` 設成桌面 App 的連接埠即可。背景服務預設為 9091，9092 也是 iOS USB 監聽端的預設連接埠，在同一主機同時使用時請選擇其他空閒連接埠。
 
@@ -94,8 +94,6 @@ HTTP 請求與回應是共用 ID 的兩則訊息。method、status、URL 與 use
 ### 模擬規則欄位
 
 共用欄位為 `enabled`、`name`、`starred`、`delayMs`（非負毫秒）。`starred` 會將規則分享給相同 App ID 的裝置，修改或刪除也影響這些裝置。新規則放在所屬群組前面，共享規則優先於裝置專屬規則。ID 與建立時間由工具產生。
-
-具名路徑區段與請求標頭條件需要裝置 SDK 1.0.0 以上版本。
 
 HTTP 必填 `urlPattern`，比對不含 scheme、host、query 的請求路徑。整段 `{id}` 可比對一個非空路徑區段，需有 `http-path-templates` 能力。選填欄位為 `method`（null 表示不限）、`status`（預設 200）、`headers`、`body`、`delayOnly`、`queryParams`（值為字串）、`bodyMatch`（以字串表示的 JSON 物件）。`delayOnly: true` 只延遲真實請求，不產生模擬回應。
 

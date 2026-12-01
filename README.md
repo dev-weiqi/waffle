@@ -35,7 +35,7 @@ condition must match; other object fields are ignored. **Mock this path** defaul
 **Path only**. Choose the captured query, complete JSON object body, or both from the menu, then press the main button to create the rule.
 **Mock this ack** defaults to **Event only**; its menu can include JSON object fields from
 the first outgoing argument. Response data stays separate from these conditions. The device
-SDK must support the selected conditions. Named path segments and request header conditions require SDK 1.0.0 or later.
+SDK must support the selected conditions.
 
 HTTP and Socket editors keep **Request conditions** collapsed by default. Creating a mock
 with captured conditions expands them automatically and selects the matching tab (Body when

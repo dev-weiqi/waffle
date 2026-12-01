@@ -47,7 +47,7 @@ Replace the absolute path and app ID. `env` is optional. The JSON shape above is
 for clients that use `mcpServers`; in other clients set the same executable, args
 and environment through their MCP settings. For an installed package, use `"command": "waffle", "args": ["mcp"]`, or
 `"command": "npx", "args": ["-y", "@dev-weiqi/waffle", "mcp"]`.
-MCP is included starting with version 0.8.0. `waffle mcp` does not start
+`waffle mcp` does not start
 the daemon and reserves stdout for MCP messages.
 
 The desktop app's running daemon can also be used; set `WAFFLE_PORT` to its port.
@@ -107,8 +107,6 @@ Common fields: `enabled`, `name`, `starred`, `delayMs` (nonnegative milliseconds
 `starred` shares the rule across devices with the same app ID; editing/deleting
 it affects those devices too. New rules are inserted first within their group;
 shared rules precede device-only rules. IDs and creation timestamps are generated.
-
-Named path segments and request header conditions require device SDK 1.0.0 or later.
 
 HTTP requires `urlPattern`, a request path without scheme, host or query. A whole segment such as `{id}` matches one nonempty segment (`http-path-templates`).
 Optional fields: `method` (null matches any), `status` (default 200), `headers`,
