@@ -113,6 +113,12 @@ Add `core` plus the modules for the clients you use. For configurations that do 
 | Ktor Client | `io.github.dev-weiqi.waffle:ktor` |
 | Socket.IO | `io.github.dev-weiqi.waffle:socketio` |
 | Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
+| Native iOS HTTP and WebSocket | Swift package product `WaffleKit` |
+| Native iOS Socket.IO | Swift package product `WaffleSocketIO` |
+
+The native iOS SDK supports URLSession, Socket.IO, and `URLSessionWebSocketTask`. The Swift package has no noop variant.
+
+For Xcode linking options and archive checks, see the [native iOS integration guide](client/ios/README.md#build-configurations).
 
 ```kotlin
 val waffleVersion = "1.2.0"

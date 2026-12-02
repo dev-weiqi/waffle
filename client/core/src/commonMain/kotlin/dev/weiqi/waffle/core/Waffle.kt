@@ -96,6 +96,7 @@ object Waffle {
     fun stop() {
         scope?.cancel()
         scope = null
+        failOpen()
     }
 
     /** Reports one message. While disconnected, the newest 500 messages fit within an estimated 8 MiB budget. */
@@ -196,8 +197,7 @@ object Waffle {
             }
         } finally {
             Breakpoints.connected = false
-            // release every paused response before tearing the connection down
-            Breakpoints.releaseAll()
+            failOpen()
             updates.cancel()
             sender.cancel()
         }
@@ -209,7 +209,8 @@ internal fun handleDaemonMessage(
     text: String,
     pushHandlers: Map<String, (event: String, payload: String) -> Unit>,
 ) {
-    val msg = runCatching { WaffleJson.decodeFromString<DaemonMessage>(text) }.getOrNull() ?: return
+    val msg = runCatching { WaffleJson.decodeFromString<DaemonMessage>(text) }.getOrNull()
+        ?: return failOpen()
     when (msg) {
         is MockRules -> {
             MockRegistry.update(msg)
@@ -230,4 +231,10 @@ internal fun handleDaemonMessage(
             targets.forEach { h -> runCatching { h(msg.event, payload) } }
         }
     }
+}
+
+private fun failOpen() {
+    MockRegistry.clear()
+    BreakpointRegistry.clear()
+    Breakpoints.releaseAll()
 }
