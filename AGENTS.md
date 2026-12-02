@@ -34,6 +34,7 @@ Waffle captures and mocks an app's HTTP and Socket traffic through its SDK and l
    * MCP schemas, handlers, tests, and both language guides.
 2. **Non-trivial logic ships with a test.** Pure logic (mock matching, placeholder expansion, protocol serialization) goes in `client/core/src/commonTest`, in the style of `MockRegistryTest` / `MockPlaceholdersTest`.
 3. **The SDK must never affect the host app.** Swallow errors, reconnect silently, cap buffers (1000 messages offline).
+   On every client platform, preserve the app’s original networking behavior for unsupported traffic, malformed daemon messages, SDK failures, and daemon disconnects. Only a matching mock, delay, or armed breakpoint may alter traffic.
 4. **Keep `sample` and `sample-cmp` in parity:** same layout, headers and action labels. Only difference: CMP is ktor only.
 5. **Commits:** split by feature. Describe only the change, without authorship or generation trailers. Push only when the user authorizes it. Local commits are allowed.
 

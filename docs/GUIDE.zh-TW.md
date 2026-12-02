@@ -90,7 +90,7 @@ adb shell setprop debug.waffle.host 192.168.1.20
 
 ### Mock 編輯器
 
-HTTP 規則在 API 分頁編輯，Socket 規則在 Socket 分頁編輯。背景服務依裝置儲存規則，再同步給裝置上的 SDK。同步後即使背景服務離線，規則仍會生效。
+HTTP 規則在 API 分頁編輯，Socket 規則在 Socket 分頁編輯。背景服務依裝置儲存規則，再同步給裝置上的 SDK。背景服務斷線時，SDK 會清除啟用中的規則，恢復 App 原有的網路行為。
 
 * **HTTP rules**：比對方法（ANY 表示任意方法）與完整請求路徑，使用指定的狀態、標頭及內容回應，可選擇加入延遲。命中的請求不會送到網路。
 * 內容與 socket 負載會在每次命中時展開 `${randomId}`、`${now}`（ISO-8601 UTC）及 `${randomString(min~max)}`。

@@ -99,6 +99,12 @@ Kotlin Multiplatform SDK 支援 OkHttp、Ktor Client、Socket.IO 和 Ktor WebSoc
 | Ktor Client | `io.github.dev-weiqi.waffle:ktor` |
 | Socket.IO | `io.github.dev-weiqi.waffle:socketio` |
 | Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
+| 原生 iOS HTTP 與 WebSocket | Swift 套件 `WaffleKit` |
+| 原生 iOS Socket.IO | Swift 套件 `WaffleSocketIO` |
+
+原生 iOS SDK 支援 URLSession、Socket.IO 與 `URLSessionWebSocketTask`。Swift 套件未提供 noop 版本。
+
+Xcode 連結設定與封存檢查方式見 [原生 iOS 整合指南](client/ios/README.zh-TW.md#建置組態)。
 
 ```kotlin
 val waffleVersion = "1.0.0"

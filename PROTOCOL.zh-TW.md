@@ -481,3 +481,9 @@ SDK 固定以 UTF-8 傳送 `text/event-stream`，並移除 `Content-Length` 和 
 Ktor 遇到 `SSEClientContent` 時沿用原有的 SSE 回應轉接器，直接讀取串流時則使用 `ByteReadChannel`。如果引擎使用無法辨識的轉接器，SDK 會讓回應原樣通過。
 
 OkHttp 的模擬串流支援取消與讀取逾時。兩種用戶端都沿用原本的方式處理真實串流。
+
+### 原生 Swift 驗證支援
+
+`ios` 分支的 Swift SDK 使用相同的同步版本（`revision`）及控制訊息（`mock-rules-applied`、`mock-hit`）。`mock-hit` 可包含從 0 起算的 `stepIndex`，用來識別命中的序列步驟。
+
+Swift SDK 同樣支援 HTTP 規則的 `sequence` 與 `sse` 欄位。功能協商和不支援規則的處理方式與 Kotlin SDK 相同，無須新增 iOS 專用訊息。
