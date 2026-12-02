@@ -17,7 +17,7 @@ Waffle 擷取 App 的 HTTP 與 Socket 流量，可透過瀏覽器介面或 MCP �
 
 我們原本用 [Flipper](https://github.com/facebook/flipper) 的 Network Plugin 檢查應用程式的 HTTP 流量。後來在 Android 專案導入 [16 KB 記憶體分頁](https://developer.android.com/guide/practices/page-sizes) 時遇到相容性問題。Flipper 已封存，我們因此開發 Waffle 來接替它，也希望讓日常使用更順手。
 
-* **接入簡單，支援原生 Android 與 Kotlin Multiplatform（KMP）。** 在 App 啟動時初始化 Waffle，接上現有的 OkHttp 或 Ktor 用戶端，就能查看 HTTPS 流量，裝置不必另外設定代理伺服器或安裝憑證。如果 Android 與 iOS 共用 Ktor 用戶端，只需在共用程式碼中安裝一次 Waffle 外掛。原生 iOS SDK 仍在實驗階段，詳見 [ios 分支](https://github.com/dev-weiqi/waffle/tree/ios)。
+* **接入簡單，支援 Android、iOS 與 Kotlin Multiplatform（KMP）。** 將 Waffle 接上現有的 OkHttp、Ktor 或 URLSession 用戶端，就能檢查 HTTPS 流量，無須設定代理伺服器或在裝置上安裝憑證。詳見 [原生 iOS 整合指南](client/ios/README.zh-TW.md)。
 * **讓 AI 開發工具驗證改動。** 例如，修改重試邏輯後，可以請 AI 透過 MCP 設定第一次請求回傳 503、第二次回傳 200。操作 App 後，AI 就能從流量紀錄確認是否真的發生重試。
 
 目前公司內部已有五個專案接入 Waffle，開發者也在日常工作中用它檢查流量、驗證 App 行為。
@@ -112,6 +112,12 @@ Kotlin Multiplatform SDK 支援 OkHttp、Ktor Client、Socket.IO 和 Ktor WebSoc
 | Ktor Client | `io.github.dev-weiqi.waffle:ktor` |
 | Socket.IO | `io.github.dev-weiqi.waffle:socketio` |
 | Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
+| 原生 iOS HTTP 與 WebSocket | Swift 套件 `WaffleKit` |
+| 原生 iOS Socket.IO | Swift 套件 `WaffleSocketIO` |
+
+原生 iOS SDK 支援 URLSession、Socket.IO 與 `URLSessionWebSocketTask`。Swift 套件未提供 noop 版本。
+
+Xcode 連結設定與封存檢查方式見 [原生 iOS 整合指南](client/ios/README.zh-TW.md#build-configurationdebugrelease)。
 
 ```kotlin
 val waffleVersion = "1.2.0"

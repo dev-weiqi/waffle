@@ -17,7 +17,7 @@ Waffle captures HTTP and Socket traffic from your app and lets you mock response
 
 We used [Flipper](https://github.com/facebook/flipper)’s Network Plugin to inspect HTTP traffic in our apps. We ran into compatibility issues when we adopted [16 KB memory pages on Android](https://developer.android.com/guide/practices/page-sizes). With Flipper archived, we built Waffle as a replacement that would be easier to use day to day.
 
-* **Simple setup for native Android and Kotlin Multiplatform (KMP).** Start Waffle when your app launches and connect it to your existing OkHttp or Ktor client. You can inspect HTTPS traffic without configuring a proxy or installing a certificate on the device. If Android and iOS share a Ktor client, install the Waffle plugin once in shared code. The native iOS SDK is experimental. See the [ios branch](https://github.com/dev-weiqi/waffle/tree/ios).
+* **Simple setup for Android, iOS, and Kotlin Multiplatform (KMP).** Connect Waffle to your existing OkHttp, Ktor, or URLSession client. Inspect HTTPS traffic without configuring a proxy or installing a certificate on the device. See the [native iOS integration guide](client/ios/README.md).
 * **Verify changes with a coding agent.** After a change to retry logic, for example, an agent can use MCP to make the first request return 503 and the next return 200. Once you exercise the flow in the app, the agent can check the captured traffic to see whether the app actually retried.
 
 Developers at our company use Waffle across five projects to inspect traffic and verify app behavior in their day-to-day work.
@@ -113,6 +113,12 @@ Add `core` plus the modules for the clients you use. For configurations that do 
 | Ktor Client | `io.github.dev-weiqi.waffle:ktor` |
 | Socket.IO | `io.github.dev-weiqi.waffle:socketio` |
 | Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
+| Native iOS HTTP and WebSocket | Swift package product `WaffleKit` |
+| Native iOS Socket.IO | Swift package product `WaffleSocketIO` |
+
+The native iOS SDK supports URLSession, Socket.IO, and `URLSessionWebSocketTask`. The Swift package has no noop variant.
+
+For Xcode linking options and archive checks, see the [native iOS integration guide](client/ios/README.md#build-configurations).
 
 ```kotlin
 val waffleVersion = "1.2.0"

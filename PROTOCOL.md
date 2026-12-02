@@ -494,3 +494,9 @@ Native caller cancellation closes the mock stream. Client retry/reconnect polici
 Ktor uses its existing SSE response adapter for SSEClientContent and a ByteReadChannel for raw readers. Unknown engine response adapters remain untouched.
 
 OkHttp emits from a cancellable, timeout-aware response source. Existing real streams are unchanged.
+
+### Native Swift verification support
+
+The Swift SDK on the `ios` branch uses the same `revision`, `mock-rules-applied`, and `mock-hit` fields and messages. A hit can include a zero-based `stepIndex`.
+
+HTTP rules support `sequence` and `sse`. Both SDKs use the same capability negotiation and omit unsupported rules without introducing platform-specific messages.
