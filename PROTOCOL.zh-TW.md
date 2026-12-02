@@ -2,8 +2,9 @@
 
 # Waffle 傳輸協定 v1
 
-每則訊息都是 WebSocket 文字訊框，承載含有 `type` 欄位的 JSON 物件，不另加外層封裝。
-背景服務預設在連接埠 9091 提供以下入口：
+每個 WebSocket 文字訊框包含一個 JSON 物件，以 `type` 欄位識別訊息種類。
+
+背景服務預設在連接埠 9091 提供下列入口。
 
 | 路徑 | 用途 |
 | --- | --- |
@@ -15,217 +16,468 @@
 | `/socket.io` | socket.io 測試伺服器 |
 | `/` | 介面靜態檔案 |
 
-**USB（iOS 實機）。** usbmuxd 只能連入裝置的連接埠，因此角色對調：SDK 在 `127.0.0.1:9092` 監聽（兩端皆使用 `WAFFLE_USB_PORT`），背景服務主動連入並執行 WebSocket 用戶端交握（`GET /device`）。之後使用相同協定。SDK 一次只服務一個工作階段，已有向外連線的 `/device` 工作階段時，USB 連入會被關閉，背景服務會在下一次 5 秒輪詢時重試。
+**透過 USB 連接 iOS 實機**
 
-時間戳記以 Unix epoch 起算的毫秒表示。內容為字串，二進位內容為 `null`。超過 **1 MB** 的內容會被截斷，並標記 `bodyTruncated: true`。
+usbmuxd 只能由電腦連入裝置，所以由 SDK 在 `127.0.0.1:9092` 監聽，背景服務主動連線並送出 WebSocket 交握請求（`GET /device`）。兩端都可用 `WAFFLE_USB_PORT` 指定連接埠。交握完成後，訊息格式與其他連線相同。
+
+SDK 一次只接受一條連線。如果 SDK 已主動連上 `/device`，SDK 會關閉後續的 USB 連線請求。背景服務每 5 秒重試一次。
+
+時間戳記是從 Unix epoch 起算的毫秒數。訊息內容以字串表示，二進位內容則記為 `null`。超過 **1 MB** 時，SDK 會截斷內容並加上 `bodyTruncated: true`。
 
 ## 裝置 → 背景服務
 
-外掛註冊新能力時，SDK 會在同一條連線再次送出 `hello`，其中包含完整的能力清單。背景服務會更新裝置資訊，並重新下發裝置支援的 mock 規則。
+外掛新增支援的功能時，SDK 會透過現有連線重新傳送 `hello`，列出目前支援的所有功能。背景服務據此更新裝置資訊，再將適用的模擬規則送到裝置。
 
-```jsonc
-// first message after connecting
-{ "type": "hello", "deviceId": "279f756", "deviceName": "sdk_gphone64_arm64",
-  "platform": "android", "appId": "dev.weiqi.waffle.sample", "sdkVersion": "1.0.0",
-  "capabilities": ["http", "socketio", "ktor-ws"] }
+### `hello`
 
-// HTTP: request and response are sent separately, correlated by id
-{ "type": "http-request", "id": "<uuid>", "method": "GET", "url": "https://host/path?q=1",
-  "headers": { "Accept": "application/json" }, "body": null, "bodySize": 0,
-  "bodyTruncated": false, "library": "okhttp", "timestamp": 0, "userId": "user-7" }
-// userId is optional legacy metadata; current SDKs do not capture it.
+裝置建立連線後先傳送此訊息。
 
-{ "type": "http-response", "id": "<uuid>", "status": 200, "headers": {},
-  "body": "{...}", "bodySize": 18879, "bodyTruncated": false,
-  "durationMs": 115, "mocked": false, "error": null, "timestamp": 0,
-  "delayedMs": 0 }        // optional: latency injected by a delay-only rule (real request still ran)
-// on transport failure: status=0, error=<message>
+```json
+{
+  "type": "hello",
+  "deviceId": "279f756",
+  "deviceName": "sdk_gphone64_arm64",
+  "platform": "android",
+  "appId": "dev.weiqi.waffle.sample",
+  "sdkVersion": "1.0.0",
+  "capabilities": [
+    "http",
+    "socketio",
+    "ktor-ws"
+  ]
+}
+```
 
-// socket connection lifecycle
-{ "type": "socket-status", "connectionId": "<uuid>", "transport": "socketio",
-  "url": "http://host", "status": "connected", "timestamp": 0 }
-// transport: "socketio" | "ktor-ws"; status: "connected" | "disconnected"
+### `http-request`
 
-// socket events; direction: "out" = client emit, "in" = server→client
-// ktor-ws frames use the fixed event name "message"
-// label (optional): short app-provided display tag (SDK label labeler on socket.on); the UI
-// renders event(label). "event" stays the real wire name; mock matching and injection always use "event"
-{ "type": "socket-event", "id": "<uuid>", "connectionId": "<uuid>",
-  "transport": "socketio", "direction": "out", "event": "chat:send",
-  "payload": "[\"hello\"]", "mocked": false, "timestamp": 0, "label": null }
+請求與回應分別傳送，以相同 ID 關聯。舊版 SDK 可附帶 `userId`，目前的 SDK 不擷取此欄位。
 
-// ack for a previous emit (same id)
-{ "type": "socket-ack", "id": "<emit uuid>", "payload": "[...]",
-  "mocked": false, "timestamp": 0 }
+```json
+{
+  "type": "http-request",
+  "id": "<uuid>",
+  "method": "GET",
+  "url": "https://host/path?q=1",
+  "headers": {
+    "Accept": "application/json"
+  },
+  "body": null,
+  "bodySize": 0,
+  "bodyTruncated": false,
+  "library": "okhttp",
+  "timestamp": 0,
+  "userId": "user-7"
+}
+```
 
-// a response matched an armed breakpoint and is paused: the host call blocks until the daemon
-// sends a matching breakpoint-resolve. method/url identify the call; status/headers/body are
-// the held (editable) response. Only non-streaming textual responses can be paused.
-{ "type": "breakpoint-hit", "id": "<uuid>", "ruleId": "b1", "phase": "response",
-  "method": "GET", "url": "https://host/path", "status": 200, "headers": {}, "body": "...",
-  "library": "okhttp", "timestamp": 0 }
+### `http-response`
+
+傳輸失敗時，`status` 為 0，`error` 記錄錯誤訊息。
+
+選填欄位 `delayedMs` 表示僅延遲規則加在真實請求上的延遲時間。
+
+```json
+{
+  "type": "http-response",
+  "id": "<uuid>",
+  "status": 200,
+  "headers": {},
+  "body": "{...}",
+  "bodySize": 18879,
+  "bodyTruncated": false,
+  "durationMs": 115,
+  "mocked": false,
+  "error": null,
+  "timestamp": 0,
+  "delayedMs": 0
+}
+```
+
+### `socket-status`
+
+`transport` 為 `socketio` 或 `ktor-ws`，`status` 為 `connected` 或 `disconnected`。
+
+```json
+{
+  "type": "socket-status",
+  "connectionId": "<uuid>",
+  "transport": "socketio",
+  "url": "http://host",
+  "status": "connected",
+  "timestamp": 0
+}
+```
+
+### `socket-event`
+
+用戶端傳出事件時，`direction` 為 `out`，接收事件時為 `in`。Ktor WebSocket 訊框的事件名稱固定為 `message`。
+
+App 可在 Socket 監聽器設定顯示標籤。介面以 `event(label)` 顯示，規則比對與事件注入仍使用原始的 `event`。
+
+```json
+{
+  "type": "socket-event",
+  "id": "<uuid>",
+  "connectionId": "<uuid>",
+  "transport": "socketio",
+  "direction": "out",
+  "event": "chat:send",
+  "payload": "[\"hello\"]",
+  "mocked": false,
+  "timestamp": 0,
+  "label": null
+}
+```
+
+### `socket-ack`
+
+ack 使用對應傳出事件的 ID。
+
+```json
+{
+  "type": "socket-ack",
+  "id": "<emit uuid>",
+  "payload": "[...]",
+  "mocked": false,
+  "timestamp": 0
+}
+```
+
+### `breakpoint-hit`
+
+只有非串流的文字回應可以暫停。App 會等待背景服務處理命中的斷點。方法與 URL 用來識別請求，回應狀態碼、標頭與內容可供修改。
+
+```json
+{
+  "type": "breakpoint-hit",
+  "id": "<uuid>",
+  "ruleId": "b1",
+  "phase": "response",
+  "method": "GET",
+  "url": "https://host/path",
+  "status": 200,
+  "headers": {},
+  "body": "...",
+  "library": "okhttp",
+  "timestamp": 0
+}
 ```
 
 ## 背景服務 → 裝置
 
-```jsonc
-// full replacement of this device's mock rules (sent on connect and on every change for this device)
-{ "type": "mock-rules",
-  "http": [ { "id": "r1", "enabled": true, "method": "GET",
-              "urlPattern": "/api/characters/3",
-              "status": 200, "headers": {}, "body": "{...}", "delayMs": 0 } ],
-  "socket": [ { "id": "s1", "enabled": true, "transport": "socketio", "event": "chat:send",
-                "ackPayload": "[{\"ok\":true}]", "delayMs": 0 } ] }
-// HTTP rule: method null = any. Match the raw request path
-//   (scheme, host, query and fragment stripped). Empty pattern matches nothing.
-// A whole {name} segment matches one nonempty encoded path segment (name: [A-Za-z_][A-Za-z0-9_]*).
-// All other segments are literal. Templates require http-path-templates.
-// Optional requestHeaders: {"Accept-Language":"zh-TW"}. All specified names must be present
-// at interception time (case-insensitive names, exact values, any repeated value). An empty
-// map adds no condition. Nonempty maps require http-header-mocks. All required capabilities
-// must be present or the daemon omits the entire rule. Response headers are separate.
-// Optional queryParams: { "page": "2" } requires every specified decoded key/value to match.
-//   Extra request parameters are ignored. Keys and values are case-sensitive strings; percent
-//   escapes are decoded and + means space. A repeated key matches if any value equals the rule.
-//   An empty string matches ?key or ?key=, but not a missing key.
-//   Matching rules with nonempty queryParams, requestHeaders or bodyMatch win before path-only fallback rules, regardless of
-//   list position; the first matching rule wins within each group. No match means real traffic.
-//   SDKs advertise "http-query-mocks" in hello.capabilities. The daemon omits conditional rules
-//   for older SDKs, which would otherwise ignore queryParams and match every page.
-// Optional bodyMatch: a string containing a JSON object, e.g. "{\"limit\":20}".
-//   All query and body conditions must match. Objects use recursive subset matching; arrays
-//   match exactly, including object fields inside arrays. JSON types matter; missing != null.
-//   Absent/null/blank bodyMatch or {} imposes no body constraint. Invalid conditions never match.
-//   Only complete, safely readable JSON request bodies within the capture limit are matched;
-//   missing, truncated, binary, or non-replayable bodies cannot satisfy a nonempty body condition.
-//   SDKs advertise "http-body-mocks". The daemon omits body-conditioned rules for older SDKs;
-//   a rule using both queryParams and bodyMatch requires both capabilities. Invalid drafts stay
-//   in storage/export but are never synced. No matching rule means the original request proceeds.
-// body and ackPayload support placeholders expanded on the device at match time:
-//   ${randomId}, ${now} (ISO-8601 UTC), ${randomString(min~max)}
-//   min/max are user-provided whole numbers; the string length is random within [min, max]
-// socket rule, transport "socketio": matched emits are not sent; a fake ack (JSON array of args)
-//   is returned locally. A non-blank [pushEvent] switches the rule to the event-reply mode: after
-//   [delayMs] the SDK injects [pushEvent] with [pushPayload] (JSON array of args, placeholders
-//   expanded) as a server→client event into the app's listeners and sends no fake ack
-//   ([ackPayload] is ignored), for request/response APIs that answer with a separate event
-//   instead of an ack. transport "ktor-ws": [event] is a substring matched against outgoing
-//   text frames; matched frames are not sent and [ackPayload] is injected as a fake incoming
-//   frame ([pushEvent]/[pushPayload] are ignored; the reply frame already is the injection)
-// socket rule optional payloadMatch: a string containing a JSON object, e.g. "{\"page\":2}".
-//   Socket.IO compares the first emitted argument (ack callbacks and other arguments are ignored).
-//   WebSocket compares the outgoing JSON text frame, in addition to the existing event substring.
-//   All specified fields must match; nested objects also use subset matching. Extra object fields
-//   are ignored. Arrays match exactly, including object fields inside arrays. Values retain their
-//   JSON types (2 differs from "2" and true); numbers compare numerically (2 equals 2.0).
-//   Missing fields differ from null. Absent/null/blank payloadMatch or {} is a fallback.
-//   Conditional matches precede fallbacks; the first matching rule wins within each group.
-//   Invalid conditions/non-object roots never match. Invalid/non-object payloads can only use fallbacks.
-//   SDKs advertise "socket-payload-mocks". The daemon omits conditional rules for older SDKs and
-//   invalid conditions for all SDKs. Drafts remain in storage/export so users can correct them.
-// UI-only rule fields the daemon strips before sending to the device: "starred" (rule is shared
-//   with every device of the same appId, stored per appId on the daemon and merged in ahead of
-//   the device's own rules), plus "name" / "createdAt" pass through untouched (SDK ignores them)
+### `mock-rules`
 
-// inject a server→client event from the UI; connectionId null = broadcast to all connections
-{ "type": "push-event", "connectionId": null, "event": "chat:new",
-  "payload": "{\"msg\":\"hi\"}" }
+裝置連線或規則變更時，背景服務會傳送整組規則，取代裝置原有的設定。
 
-// full replacement of this device's armed breakpoint rules (like mock-rules)
-{ "type": "breakpoint-rules",
-  "rules": [ { "id": "b1", "enabled": true, "method": "GET",
-               "urlPattern": "/api/orders", "phase": "response" } ] }
-// Breakpoints use an exact path. A null method matches any method.
-//   The SDK pauses a matching response (before the app reads it) and blocks until the resolve
-//   below. Golden rule 3: a pause only happens while connected, and the SDK releases every paused
-//   call (as if resumed unchanged) if the daemon connection drops.
+```json
+{
+  "type": "mock-rules",
+  "http": [
+    {
+      "id": "r1",
+      "enabled": true,
+      "method": "GET",
+      "urlPattern": "/api/characters/3",
+      "status": 200,
+      "headers": {},
+      "body": "{...}",
+      "delayMs": 0
+    }
+  ],
+  "socket": [
+    {
+      "id": "s1",
+      "enabled": true,
+      "transport": "socketio",
+      "event": "chat:send",
+      "ackPayload": "[{\"ok\":true}]",
+      "delayMs": 0
+    }
+  ]
+}
+```
 
-// releases a paused response. action "resume" applies any non-null edit to the response then
-//   hands it to the app; "abort" fails the host call.
-{ "type": "breakpoint-resolve", "id": "<hit uuid>", "action": "resume",
-  "status": 200, "headers": {}, "body": "..." }
+#### HTTP 比對條件
+
+比對原始請求路徑，排除 scheme、host、query 與 fragment。方法為 null 時不限 HTTP 方法。空路徑規則不會命中。
+
+完整的 `{name}` 區段可比對一個非空的編碼路徑區段。名稱須符合 `[A-Za-z_][A-Za-z0-9_]*`，其餘區段按字面比對。路徑範本需要 `http-path-templates`。
+
+* `requestHeaders`：攔截時必須包含所有指定標頭。名稱不分大小寫，值必須完全相符。同名標頭只要有一個值符合即可。空物件不設條件，非空條件需要 `http-header-mocks`。回應標頭另行設定。
+* `queryParams`：鍵與值先進行百分比解碼，再以字串比對，區分大小寫。`+` 解碼為空格。所有指定條件都必須符合，額外參數可忽略。重複的鍵只要有一個值符合即可。空字串可比對 `?key` 或 `?key=`，但鍵必須存在。非空條件需要 `http-query-mocks`。
+* `bodyMatch`：以字串表示的 JSON 物件。請求內容必須完整、可安全讀取，且在擷取上限內。缺少內容、內容截斷、二進位資料或無法重讀的內容，都無法符合非空條件。此功能需要 `http-body-mocks`。
+
+所有指定條件都必須符合。附帶條件的規則優先於僅比對路徑的規則，不受清單位置影響。同組內使用第一條符合的規則。未命中時照常送出請求。
+
+#### Socket 比對條件
+
+* `socketio`：命中的事件不會送往伺服器。SDK 以 `ackPayload` 的 JSON 參數陣列呼叫 ack。
+
+  若 `pushEvent` 含非空白事件名稱，SDK 會等待 `delayMs`，展開 `pushPayload` 參數陣列中的預留位置，再向 App 的監聽器推送事件。此模式會忽略 `ackPayload`，也不呼叫 ack。
+* `ktor-ws`：以 `event` 比對傳出文字訊框中的子字串。命中時攔截訊框，改以 `ackPayload` 作為傳入訊框。`pushEvent` 與 `pushPayload` 不適用。
+
+選填欄位 `payloadMatch` 是以字串表示的 JSON 物件，需要 `socket-payload-mocks`。Socket.IO 僅比對送出的第一個參數，忽略 ack 回呼與其餘參數。WebSocket 除了比對事件子字串，也會比對傳出的 JSON 文字訊框。無效或非物件的內容只能使用無條件規則。
+
+#### JSON 條件與同步
+
+`bodyMatch` 與 `payloadMatch` 會遞迴比對物件中指定的欄位。陣列須完全相符，包括陣列內物件的所有欄位。比對時區分 JSON 型別，數字則依數值比對（`2` 等於 `2.0`）。缺少欄位與值為 null 的意義不同。
+
+省略條件、設為 null、空白字串或空物件時，不限制內容。無效條件不會命中。
+
+Socket 規則優先採用附帶條件的規則，同組內採用第一條符合的規則。
+
+SDK 在 `hello.capabilities` 宣告支援的功能。缺少任何必要功能時，背景服務會略過整條規則，避免舊版 SDK 忽略條件而誤判。無效草稿可儲存與匯出，但不會同步。
+
+命中時，SDK 會展開 `body` 與 `ackPayload` 中的 `${randomId}`、`${now}`（ISO-8601 UTC）和 `${randomString(min~max)}`。隨機字串長度介於指定的整數上下限之間，含兩端。
+
+背景服務依 App ID 儲存共享規則，將其排在裝置專屬規則之前，並在傳送前移除 `starred`。`name` 與 `createdAt` 會原樣傳送，SDK 會忽略這兩個欄位。
+
+### `push-event`
+
+模擬伺服器傳入事件。`connectionId` 為 null 時，事件會傳給裝置上的所有連線。
+
+```json
+{
+  "type": "push-event",
+  "connectionId": null,
+  "event": "chat:new",
+  "payload": "{\"msg\":\"hi\"}"
+}
+```
+
+### `breakpoint-rules`
+
+取代裝置的所有斷點規則。路徑必須完全相符，方法為 null 時可比對任何 HTTP 方法。
+
+SDK 只在連線期間暫停回應，暫停時間點在 App 讀取之前。背景服務斷線時，SDK 會原樣放行所有暫停中的請求。
+
+```json
+{
+  "type": "breakpoint-rules",
+  "rules": [
+    {
+      "id": "b1",
+      "enabled": true,
+      "method": "GET",
+      "urlPattern": "/api/orders",
+      "phase": "response"
+    }
+  ]
+}
+```
+
+### `breakpoint-resolve`
+
+使用命中 ID 處理暫停中的回應。`resume` 會套用所有非 null 的修改，再將回應交給 App。`abort` 會讓此次請求失敗。
+
+```json
+{
+  "type": "breakpoint-resolve",
+  "id": "<hit uuid>",
+  "action": "resume",
+  "status": 200,
+  "headers": {},
+  "body": "..."
+}
 ```
 
 ## 背景服務 ↔ 介面
 
-WebSocket `/ui` 在連線時傳送快照，之後持續傳送即時串流：
+### WebSocket `/ui`
 
-```jsonc
-{ "type": "init", "devices": [ { "...": "hello fields", "connected": true } ],
-  "entries": [ { "deviceId": "...", "message": { "...": "any device message" } } ],
-  "mocks": { "http": [], "socket": [] },
-  "breakpointsByDevice": { "<deviceId>": [ { "...": "breakpoint rule" } ] },
-  "pausedHits": [ { "deviceId": "...", "hit": { "...": "breakpoint-hit message" } } ] }
+連線建立後，背景服務會先傳送 `init` 快照。每筆裝置資料包含 `hello` 的欄位與目前的 `connected` 狀態。
 
-{ "type": "event", "deviceId": "...", "message": {} }
-{ "type": "device-status", "deviceId": "...", "connected": false }
-{ "type": "mocks-changed", "deviceId": "...", "mocks": { "http": [], "socket": [] } }
-{ "type": "entries-cleared" }
-{ "type": "breakpoints-changed", "deviceId": "...", "rules": [ { "...": "breakpoint rule" } ] }
-{ "type": "breakpoint-hit", "deviceId": "...", "hit": { "...": "breakpoint-hit message" } }
-{ "type": "breakpoint-resolved", "deviceId": "...", "id": "<hit uuid>" }   // user resumed/aborted
-{ "type": "breakpoints-released", "deviceId": "..." }   // device disconnected: SDK auto-resumed its paused calls
+```json
+{
+  "type": "init",
+  "devices": [],
+  "entries": [],
+  "mocksByDevice": {},
+  "breakpointsByDevice": {},
+  "pausedHits": []
+}
 ```
 
-REST（介面／MCP → 背景服務）：
+每筆流量紀錄包含 `deviceId` 與 `message`。模擬規則與斷點規則皆依裝置 ID 分組。每筆暫停的回應包含 `deviceId`，以及存於 `hit` 的原始 `breakpoint-hit` 訊息。
 
-```
-PUT    /api/mocks              body: { "deviceId": "...", "http": [...], "socket": [...] }
-                               完整取代單一裝置的規則，starred 規則按 appId 分享給同 App 的裝置
-POST   /api/push-event         body: { "deviceId": "...", "connectionId": null, "event": "...", "payload": "..." }
-PUT    /api/breakpoints        body: { "deviceId": "...", "rules": [...] }，完整取代裝置的斷點規則
-POST   /api/breakpoints/resolve body: { "deviceId": "...", "id": "<hit uuid>", "action": "resume"|"abort",
-                                         "status"?, "headers"?, "body"? }
-DELETE /api/entries            清除所有流量，並原樣放行暫停中的回應
-DELETE /api/entries/http       清除 HTTP 紀錄，並原樣放行暫停中的回應
-DELETE /api/entries/socket     清除 Socket 事件與 ack
-GET    /api/entries            唯讀快照：{ "entries": [{ "deviceId": "...", "message": {...} }] }
-                               選填篩選：deviceId、appId、id、type=http|socket、
-                               method、status、urlContains、bodyContains、userId、event、connectionId、limit
-                               HTTP 的 method／status／URL／userId 篩選會在同一裝置內關聯請求與回應，
-                               Socket 的事件／連線篩選會關聯事件與 ack。
-                               bodyContains 搜尋各則訊息的 body／payload／params，event 比對 Socket
-                               事件名稱。limit 取篩選後最後 N 則訊息。
-                               預設遮罩 headers、body、payload、params、URL 中的已知敏感資料，
-                               redact=0 明確要求原始資料。/ui WebSocket 不遮罩。
-GET    /api/state              devices、entryCount、mocksByDevice、breakpointsByDevice、pausedHits
-                               pausedHits 為 [{ "deviceId": "...", "hit": {...} }]，格式與 /ui init 相同。
-                               redact=1 遮罩狀態中的已知敏感資料，MCP 使用此選項，預設仍為原始資料。
-DELETE /api/devices/offline    移除離線裝置紀錄及其專屬模擬規則
-DELETE /api/devices/<deviceId> 移除裝置，在線上時也中斷連線
-```
+快照之後，介面會逐則接收下列訊息。`/ui` 串流傳送未遮罩的資料。
+
+| `type` | 欄位 | 用途 |
+| --- | --- | --- |
+| `server-info` | `dev` | 背景服務的建置模式 |
+| `event` | `deviceId`, `message` | 新增流量紀錄 |
+| `device-status` | `deviceId`, `connected` | 連線狀態。裝置連線時另附 `info`。 |
+| `device-deleted` | `deviceId` | 移除裝置 |
+| `mocks-changed` | `deviceId`, `mocks` | 更新後的 HTTP 與 Socket 規則 |
+| `entries-cleared` | 無 | 所有流量已清除 |
+| `http-entries-cleared` | 無 | HTTP 紀錄已清除 |
+| `socket-entries-cleared` | 無 | Socket 紀錄已清除 |
+| `breakpoints-changed` | `deviceId`, `rules` | 更新後的斷點規則 |
+| `breakpoint-hit` | `deviceId`, `hit` | 回應已暫停 |
+| `breakpoint-resolved` | `deviceId`, `id` | 回應已放行或中止 |
+| `breakpoints-released` | `deviceId` | 裝置已斷線，暫停的請求已放行 |
+
+### REST 查詢
+
+#### `GET /api/entries`
+
+回傳唯讀快照。`entries` 陣列的每筆紀錄都包含 `deviceId` 與 `message`。
+
+| 選填參數 | 用途 |
+| --- | --- |
+| `deviceId`, `appId`, `id`, `type` | 依裝置、App、訊息 ID 或流量類型（`http` 或 `socket`）篩選。 |
+| `method`, `status`, `urlContains`, `userId` | 在同一裝置內比對 HTTP 請求與對應的回應。 |
+| `event`, `connectionId` | 依事件名稱或連線篩選 Socket 事件與對應的 ack。 |
+| `bodyContains` | 搜尋每則訊息的 body、payload 或 params。 |
+| `limit` | 取篩選後最後 N 則訊息。 |
+
+預設遮罩標頭、body、payload、params 與 URL 中的已知敏感資料。指定 `redact=0` 可取得原始資料。
+
+#### `GET /api/state`
+
+回傳 `devices`、`entryCount`、`mocksByDevice`、`breakpointsByDevice` 與 `pausedHits`。其中 `pausedHits` 的格式與 WebSocket 快照相同。
+
+狀態查詢預設回傳原始資料。MCP 使用 `redact=1` 遮罩已知敏感資料。
+
+### 規則與事件
+
+| 端點 | JSON 請求欄位 | 行為 |
+| --- | --- | --- |
+| `PUT /api/mocks` | `deviceId`, `http`, `socket` | 取代該裝置的所有模擬規則。 |
+| `POST /api/push-event` | `deviceId`, `connectionId`, `event`, `payload` | 推送事件。連線 ID 為 null 時，傳給該裝置的所有連線。 |
+| `PUT /api/breakpoints` | `deviceId`, `rules` | 取代該裝置的斷點規則。 |
+| `POST /api/breakpoints/resolve` | `deviceId`, `id`, `action` | 放行或中止暫停中的回應。 |
+
+背景服務依 `appId` 儲存標為 `starred: true` 的規則，並分享給使用同一 App 的所有裝置，包括之後才連線的裝置。
+
+處理斷點時，使用命中紀錄的 ID，並將 `action` 設為 `resume` 或 `abort`。放行時可選填 `status`、`headers` 或 `body` 修改回應。
+
+### 清除流量與移除裝置
+
+| 端點 | 行為 |
+| --- | --- |
+| `DELETE /api/entries` | 清除所有流量，並原樣放行暫停中的回應。 |
+| `DELETE /api/entries/http` | 清除 HTTP 紀錄，並原樣放行暫停中的回應。 |
+| `DELETE /api/entries/socket` | 清除 Socket 事件與 ack。 |
+| `DELETE /api/devices/offline` | 移除離線裝置與其專屬模擬規則。 |
+| `DELETE /api/devices/<deviceId>` | 移除指定裝置。裝置在線時一併中斷連線。 |
 
 ## MCP
 
 `waffle mcp` 透過 stdio 提供上述 REST 功能，不新增裝置訊息，也不需要為 MCP 修改 SDK。工具涵蓋流量、HTTP 與 Socket 模擬、事件注入及回應斷點。
 
-設定與完整參數見 [MCP 說明](server/daemon/MCP.zh-TW.md)。MCP 不會要求未遮罩的流量，狀態查詢使用 `redact=1`。自訂敏感欄位必須設在背景服務，不是 MCP 程序。遮罩只能處理已知格式，無法保證移除所有機密或圖片內容。
+MCP 查詢狀態時會使用 `redact=1`，讀取的流量也一律經過遮罩。若有自訂的敏感欄位，請在背景服務設定。只有已知欄位與格式會被遮罩，其他機密資料和圖片內容仍可能出現。
+
+設定與參數見 [MCP 說明](server/daemon/MCP.zh-TW.md)。
 
 ## Mock 同步證據
 
-宣告 `mock-observability` 的 SDK 接受 `mock-rules` 的選填 revision。安裝整組規則後送出 `{"type":"mock-rules-applied","revision":"..."}`，選中規則時送出 `{"type":"mock-hit","ruleId":"...","revision":"...","timestamp":0}`。
+宣告 `mock-observability` 的 SDK 接受 `mock-rules` 的選填 revision。
+
+SDK 套用整組規則後，會確認收到的版本。
+
+```json
+{
+  "type": "mock-rules-applied",
+  "revision": "..."
+}
+```
+
+請求命中時，SDK 會回報規則 ID 與版本。
+
+```json
+{
+  "type": "mock-hit",
+  "ruleId": "...",
+  "revision": "...",
+  "timestamp": 0
+}
+```
 
 命中只表示選中規則，不代表回覆成功完成或 UI 驗證通過。這些是控制訊息，不加入流量表。
 
-背景服務只接受目前 WebSocket 連線與同步 revision 的回報。重連或再次同步會使舊確認失效。命中紀錄最多保留 1000 筆，重啟後清空。舊 SDK 回報為不支援。
+背景服務只接受目前 WebSocket 連線與同步 revision 的回報。重連或再次同步會使舊確認失效。
+
+命中紀錄最多保留 1000 筆，重啟後清空。舊版 SDK 會忽略 revision，背景服務會將這些裝置標為不支援。
 
 ### HTTP 依次回覆
 
-`HttpMockRule.sequence` 為選填物件，包含 `steps`、`onExhausted` 與 `resetToken`。每步可設定 `status`、`headers`、`body`、`delayMs`，預設為 200、空標頭、空內容與 0。步驟數為 1 至 100，延遲為 0 至 300000 毫秒，不可搭配 `delayOnly`。
+`HttpMockRule.sequence` 為選填物件。以下為欄位值範例。
 
-僅向宣告 `http-sequences` 的裝置下發。命中時先原子保留一步，再執行延遲，未命中不消耗。`last` 重複最後一步，`loop` 從頭開始，`stop` 讓後續命中失敗，絕不送出真實請求。
+```json
+{
+  "steps": [
+    {
+      "status": 503,
+      "headers": {},
+      "body": "retry",
+      "delayMs": 0
+    },
+    {
+      "status": 200,
+      "body": "ok"
+    }
+  ],
+  "onExhausted": "last",
+  "resetToken": ""
+}
+```
 
-一般同步與重新連線保留程序內進度。修改序列或 `resetToken`、刪除規則、重啟 App 會重設。並行請求以命中順序分配，不以完成順序分配。
+每步可設定 `status`、`headers`、`body`、`delayMs`，預設為 200、空標頭、空內容與 0。步驟數為 1 至 100，延遲為 0 至 300000 毫秒，不可搭配 `delayOnly`。
 
-`mock-hit.stepIndex` 是從 0 起算的保留步驟，不代表完成。`GET /api/mock-progress?deviceId=...&ruleId=...` 回傳支援狀態、連線、同步狀態及近期命中。
+背景服務僅將序列規則傳送至支援 `http-sequences` 的裝置。命中時，SDK 會以原子操作分配步驟，再等待該步驟指定的延遲時間。未命中的請求不消耗步驟。
+
+序列執行完畢後，`last` 會重複最後一步，`loop` 會從頭開始，`stop` 會讓後續命中的請求失敗，不會連到真實伺服器。
+
+同步規則或重新連線都會保留目前進度。修改序列或 `resetToken`、刪除規則或重新啟動 App 才會重設。多個請求同時執行時，SDK 依命中順序分配步驟。
+
+`mock-hit.stepIndex` 是選填欄位，記錄 SDK 為這次請求分配的步驟編號，從 0 起算。這個編號無法用來判斷回應是否完成。`GET /api/mock-progress?deviceId=...&ruleId=...` 回傳支援狀態、連線、同步狀態及近期命中。
 
 ### 定時 SSE 模擬回覆
 
-`HttpMockRule.sse` 為選填物件，例如 `{events:[{data:"first",event:"message",id:"1",retry:1000,delayMs:0},{data:"done",delayMs:1000}],ending:"close"}`。
-需要 `http-sse-mocks` 能力、status 200，且不可搭配 sequence 或 delayOnly。不支援的裝置不會收到整條規則。events 為 1 至 1000 筆，data 預設空字串，delayMs 預設 0，其餘事件欄位選填。每筆 data 最多 524288 字元，event 與 id 最多 1024 字元且不得含 CR、LF、NUL。delayMs 與 retry 為 0 至 300000 的整數。
+`HttpMockRule.sse` 為選填物件。以下為欄位值範例。
 
-每個命中請求從第一筆開始，擁有獨立串流。規則 delayMs 延遲標頭，事件 delayMs 是前一筆送出後的最短等待，第一筆從回傳標頭起算。讀取速度與排程可能延長間隔。data 換行轉為多個 data 欄位，空行結束事件。retry 是用戶端重連提示，不是事件延遲。placeholder 在送出事件時展開。
+```json
+{
+  "events": [
+    {
+      "data": "first",
+      "event": "message",
+      "id": "1",
+      "retry": 1000,
+      "delayMs": 0
+    },
+    {
+      "data": "done",
+      "delayMs": 1000
+    }
+  ],
+  "ending": "close"
+}
+```
 
-close 正常結束，open 在最後一筆後等候呼叫端取消或逾時，disconnect 在送出最後一筆後讓讀取失敗，尚未讀取的緩衝資料可能遺失。SDK 強制使用 text/event-stream UTF-8，移除 Content-Length 與 Transfer-Encoding。紀錄僅包含回應標頭與 null body，命中不代表事件已被全部讀取。呼叫端取消會關閉模擬串流，原有重試與重連策略仍適用，也可能開啟另一條全新串流。
+這類規則需要 `http-sse-mocks`，狀態碼必須是 200，也不能同時設定 `sequence` 或 `delayOnly`。裝置不支援時，背景服務會略過整條規則。
 
-Ktor 沿用 SSEClientContent 的既有 SSE adapter，原始讀取則使用 ByteReadChannel，未知 adapter 不轉換。OkHttp 使用可取消且遵守讀取逾時的串流來源。真實串流維持原有行為。
+* `events` 可包含 1 至 1000 筆事件。`data` 預設為空字串，`delayMs` 預設為 0，其餘事件欄位皆可省略。
+* 每筆 `data` 最多 524288 個字元。`event` 和 `id` 各最多 1024 個字元，不可含 CR、LF 或 NUL。
+* `delayMs` 和 `retry` 都是毫秒數，只接受 0 至 300000 的整數。
+
+每次命中都會開啟獨立串流，從第一筆事件開始。規則的 `delayMs` 決定多久後送出回應標頭。事件的 `delayMs` 則是兩筆事件之間的最短間隔，第一筆從送出標頭後起算。讀取速度與排程都可能延長實際間隔。
+
+SDK 送出事件時才展開預留位置。多行內容會分成多個 `data:` 行，再以空行結束事件。`retry` 是給用戶端的重連間隔提示。
+
+最後一筆事件送出後，串流依 `ending` 設定結束。
+
+* `close`：正常結束。
+* `open`：保持連線，直到呼叫端取消或逾時。
+* `disconnect`：讓後續讀取失敗，緩衝區中尚未讀取的資料可能遺失。
+
+SDK 固定以 UTF-8 傳送 `text/event-stream`，並移除 `Content-Length` 和 `Transfer-Encoding`。
+
+紀錄只包含回應標頭，body 為 null。規則命中無法證明用戶端已讀完事件。
+
+呼叫端取消時，SDK 會關閉模擬串流。用戶端若依原有策略重試或重連，可能會開啟另一條串流。
+
+Ktor 遇到 `SSEClientContent` 時沿用原有的 SSE 回應轉接器，直接讀取串流時則使用 `ByteReadChannel`。如果引擎使用無法辨識的轉接器，SDK 會讓回應原樣通過。
+
+OkHttp 的模擬串流支援取消與讀取逾時。兩種用戶端都沿用原本的方式處理真實串流。

@@ -1,6 +1,6 @@
 English | [繁體中文](README.zh-TW.md)
 
-<h1 align="center">Waffle</h1>
+<h1 align="center">Waffle 🧇</h1>
 
 <p align="center">
   <a href="https://github.com/dev-weiqi/waffle/tags"><img src="https://img.shields.io/github/v/tag/dev-weiqi/waffle?label=version" alt="Latest version"></a>
@@ -9,42 +9,23 @@ English | [繁體中文](README.zh-TW.md)
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
 </p>
 
-Waffle captures HTTP and Socket traffic from your debug app and lets you mock responses from a local UI or MCP client. The Kotlin Multiplatform SDK supports OkHttp, Ktor Client, Socket.IO, and Ktor WebSocket.
+Waffle captures HTTP and Socket traffic from your app and lets you mock responses from a local UI or MCP client.
 
 ![Waffle API traffic panel](docs/assets/waffle-api-preview.png)
 
-We built Waffle after [Flipper](https://github.com/facebook/flipper) was archived and our setup needed to support [Android 16 KB memory pages](https://developer.android.com/guide/practices/page-sizes).
+We used [Flipper](https://github.com/facebook/flipper) to inspect network traffic. Our Flipper integration ran into compatibility issues when we migrated to [16 KB memory pages on Android](https://developer.android.com/guide/practices/page-sizes). With Flipper archived and no longer maintained, we built Waffle to replace it for traffic inspection and response mocking.
 
 ## Use the UI
 
-With the daemon running and the SDK installed, open `http://localhost:9091`, launch your debug app, and select its device.
+Start the daemon and your SDK-enabled app, then select the device at `http://localhost:9091`.
 
-- **API**: live requests and responses, headers, JSON, images, animated WebP, cURL copy,
-  mocked entries.
-- **Socket**: Socket.IO and WebSocket connections, events, payloads, acks and pushed
-  server-to-client messages.
-- **Mocks**: per-device HTTP response rules, delay-only rules, Socket.IO ack rules,
-  WebSocket reply rules and push events.
+* **API** shows live requests and responses, headers, JSON, images, and animated WebP. Look for the mock badge or copy a request as cURL.
+* **Socket** shows Socket.IO and WebSocket connections, events, payloads, acknowledgments, and server pushes.
+* **Mocks** lets you configure HTTP responses, delay-only rules, Socket.IO acknowledgments, WebSocket replies, and push events for the selected device.
 
-Rules run inside the SDK on the selected device. HTTP mocks answer before the network;
-socket ack rules answer locally. Mock bodies support `${randomId}`, `${now}` and
-`${randomString(min~max)}`.
+Select **Mock this path** on an HTTP request or **Mock this ack** on an outgoing Socket event. The device SDK applies the rule locally.
 
-Use `/users/{id}` in an HTTP mock to match a single path segment. Under **Request conditions**, combine **Request headers**, **Query parameters**, and JSON **Body conditions**. Select headers from the latest matching request or add them manually. Every specified
-condition must match; other object fields are ignored. **Mock this path** defaults to
-**Path only**. Choose the captured query, complete JSON object body, or both from the menu, then press the main button to create the rule.
-**Mock this ack** defaults to **Event only**; its menu can include JSON object fields from
-the first outgoing argument. Response data stays separate from these conditions. The device
-SDK must support the selected conditions.
-
-HTTP and Socket editors keep **Request conditions** collapsed by default. Creating a mock
-with captured conditions expands them automatically and selects the matching tab (Body when
-both query and body are included). Each device's
-rules remember their expanded state and the selected condition tab in this browser,
-including after closing the panel or reloading. Delay settings remain beside the response.
-**Break on this path** matches the HTTP method and path only, ignoring query and body conditions. Choose **Remove breakpoint** to remove that breakpoint.
-
-Use MCP `copy_mock_with_fields` to replace specified JSON fields in a disabled, device-local copy. The original rule stays unchanged; no SDK update is needed. In the UI, use Copy and edit the response body. See [field-copy details](server/daemon/MCP.md#copy-with-json-field-changes).
+See the [mock editor guide](docs/GUIDE.md#mock-editors) to match specific requests or customize replies.
 
 ## AI tools through MCP
 
@@ -77,7 +58,9 @@ PORT=9092 waffle start
 ```
 
 The daemon binds to `127.0.0.1` by default. Android (`adb reverse`), the iOS simulator
-and a USB-connected iPhone reach it over `localhost`. Only a device on Wi-Fi needs it
+and a USB-connected iPhone reach it over `localhost`.
+
+Only a device on Wi-Fi needs it
 opened up, together with `host` in the app (see [Start Waffle](#start-waffle)):
 
 ```bash
@@ -99,8 +82,7 @@ The macOS app bundles the daemon and UI in one window. Install [Node.js](https:/
 (`Waffle-server-mac-aarch64.dmg` for Apple Silicon, `Waffle-server-mac-x64.dmg` for
 Intel) and drag `Waffle.app` into `/Applications`. The port is set in the app's settings.
 
-The dmg is not notarized yet. If macOS says "Waffle is damaged", clear the quarantine
-flag once:
+⚠️ The macOS release workflow does not configure Developer ID code signing. If macOS reports “Waffle is damaged,” confirm that the disk image came from this project’s GitHub Releases before running the following command to clear the quarantine flag:
 
 ```bash
 xattr -d com.apple.quarantine /Applications/Waffle.app
@@ -108,8 +90,9 @@ xattr -d com.apple.quarantine /Applications/Waffle.app
 
 ## Add the SDK
 
-Add `core` plus the modules for the clients you use. Use the `-noop` twins in release
-builds: same API, empty implementation.
+The Kotlin Multiplatform SDK supports OkHttp, Ktor Client, Socket.IO, and Ktor WebSocket.
+
+Add `core` plus the modules for the clients you use. For configurations that do not need Waffle, use the corresponding `-noop` modules. They expose the same API with an empty implementation.
 
 | Client | Waffle artifact |
 | --- | --- |
@@ -154,7 +137,9 @@ commonMain.dependencies {
 The SDK owns its plain WebSocket connection to `localhost:9091`, using the same
 socket and WebSocket primitives as its USB transport. Apps do not need to add a
 Ktor client engine for Waffle, and Waffle does not register an engine that could
-change the app's own `HttpClient()` selection. Android apps need the usual
+change the app's own `HttpClient()` selection.
+
+Android apps need the usual
 `android.permission.INTERNET` permission.
 
 ## Start Waffle
@@ -184,7 +169,9 @@ The default `Waffle.start(appId)` works everywhere except Wi-Fi:
 **iPhone over USB.** The SDK listens on the device's `127.0.0.1:9092` and the daemon
 connects in through usbmuxd (built into macOS). The phone must be paired with this Mac
 and the app in the foreground; it shows up within about 5 s. Set `WAFFLE_USB_PORT` on
-both sides if 9092 is taken. Only Waffle traffic uses the USB link, so `localhost` in
+both sides if 9092 is taken.
+
+Only Waffle traffic uses the USB link, so `localhost` in
 the app's own requests still means the phone.
 
 Over Wi-Fi, pass your Mac's LAN address:
@@ -266,7 +253,6 @@ val session = ktor.webSocketSession("wss://api.example.com/realtime")
 session.send("ping")
 ```
 
-
 ## Modules
 
 | Artifact | Use it for |
@@ -281,7 +267,7 @@ Each artifact has a `-noop` twin with the same API.
 
 ## Local development
 
-Both sample apps use the Control deck layout: four-column action groups, a fixed Activity dock, and system light/dark colors. Android exposes OkHttp and Ktor; CMP exposes Ktor with the same controls.
+Run a sample app to test traffic capture and mock responses. The Android sample (`sample`) demonstrates OkHttp and Ktor. The Compose Multiplatform sample (`sample-cmp`) uses Ktor on Android and iOS.
 
 ```bash
 npm run setup

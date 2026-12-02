@@ -1,60 +1,56 @@
-# 寫作規範
+# Writing guidelines
 
-本文件統一開發者與 AI agent 的寫法，讓文件、提案與註解更容易閱讀。
+These guidelines apply to developers and AI agents writing project documentation, proposals, and code comments.
 
-## 適用時機
+## Scope
 
-- 撰寫或修改 Markdown、HTML 與開發提案。
-- 撰寫或修改原始碼註解、KDoc 與文件中的範例註解。
-- 修改 `AGENTS.md`、`writing.md` 或其他 agent 規則。
+* Markdown and HTML documents, including development proposals.
+* Source comments, KDoc, and comments in code examples.
+* Project instructions and writing guidelines.
 
-## 語言與標點
+## Language and terminology
 
-- 新增文件、提案與規則使用繁體中文。既有英文文件與 `.zh-TW.md` 保留雙語，更新時兩份同步。GitHub release notes 使用英文。原始碼、KDoc 與範例註解使用英文。
-- 專業術語保留英文，不硬翻成中文。同一術語維持相同寫法，方便對照程式碼與文件。
-- 中文必須用全形標點與「」引號，統一格式。不得用分號、破折號或間隔號，補充內容改用逗號、括號或另起一句。
-- 英文註解用英文標點。程式碼、命令、連結、路徑、識別字與 Markdown／HTML 語法保留原樣，避免改壞語法。
-- 英文一律用美式拼法，例如 `canceled`、`toward`、`color`、`gray`、`afterward`，讓註解與文件的用字一致，拼字檢查也不會反覆提示。識別字、API 參數、log 訊息與後端欄位沿用既有寫法，例如 `PurchaseOutcome.Cancelled`，不為了拼法改名。
+* Write new documents, proposals, and project instructions in Traditional Chinese. When a document has English and Traditional Chinese editions, update both together. Keep the facts, examples, requirements, and exceptions consistent. Use the sentence structure natural to each language.
+* Write release notes, source comments, KDoc, and comments in code examples in English.
+* Use established technical terms consistently. Retain the English term when readers need it to identify an API, setting, or control. Match interface labels and identifiers exactly.
+* In Chinese prose, use full-width punctuation and corner brackets for quotations. Avoid semicolons, dashes, and middle dots. Use commas, parentheses, or a separate sentence for additional details.
+* Use English punctuation in English comments and American spelling in English prose, such as “canceled,” “toward,” “color,” and “gray.” Preserve spellings in identifiers, log messages, and protocol fields, including `PurchaseOutcome.Cancelled`.
+* Separate inline links from adjacent words or Chinese characters with one space. Keep full-width punctuation flush against the link.
+* Preserve syntax in code, commands, URLs, paths, and markup.
 
-## 用語與斷行
+## Document structure
 
-- 開頭先說結論或問題，接著補原因。說完就停，不再重複總結。
-- 用簡單、直接的話。例如「進行驗證作業」改成「驗證」。
-- 寫清楚改什麼、為什麼改。刪掉「值得注意的是」、「更優雅」、「全面提升體驗」等空話，不用自問自答或刻意的比喻。
-- 依意思適當斷行，不把不同重點擠在一起，也不用每句都斷行。同一段內換行不必空一行，換話題時才分段。
-- 需要顯示換行時，Markdown 用行尾反斜線或 `<br>`，HTML 用 `<br>`。程式碼區塊直接換行。
-- 步驟用清單，比較用表格。短內容不硬加標題，不用大量粗體或裝飾性 emoji。
-- 同一概念用同一名稱。精簡時保留必要條件、例外與不確定性。
+* Open a product README with what the product does. Place SDK and platform support in the integration section. Document build restrictions where readers configure the build.
+* Keep the README focused on getting started. Link to the relevant guide for detailed procedures, matching rules, and exceptions. Keep prerequisites that readers need to complete the current step beside that step.
+* Give each paragraph one purpose. Separate topics with a blank line so the distinction survives Markdown rendering. When a paragraph contains multiple sentences, review each sentence boundary. Keep a cause with its consequence and an example with the point it illustrates. A period alone is not a reason to start another paragraph.
+* Start a new paragraph when the reader moves to a different question, such as how to configure a rule, when it matches, or which SDK features it requires. Give setup references their own paragraph when they follow a feature description. Use a blank line so Markdown renders the paragraph break.
+* Put structured JSON examples in fenced `json` blocks with quoted keys and indentation. Keep endpoint descriptions, field definitions, and exceptions in prose or tables outside the example.
+* Use numbered lists for ordered steps and tables for comparisons. Add a heading when it helps readers locate a topic. Use bold sparingly and omit decorative emoji from explanatory text.
+* For an intentional line break within a paragraph, use a trailing backslash or `<br>` in Markdown and `<br>` in HTML. Use ordinary newlines in code blocks.
 
-## 提案與依據
+## Technical prose
 
-- 提案交代問題、改法、影響、取捨與驗證方式。內容簡單就簡短寫，不必套滿章節或湊選項。
-- 分清楚現況、建議與推測。未實作、未測試的內容不能寫成已完成。
-- 數字與效果要有依據。引用資料用自己的話說明並附來源，不編造結果。
-- 規則寫清楚何時適用、要做什麼、原因與例外，區分要求和建議。同一條規則只放一處，其他地方用連結。
+* Lead with the result, requirement, or problem. Follow with the reason when it affects a decision. Avoid repeating the conclusion.
+* Use concise, professional language. Name the component, action, and observable effect. For example, “The SDK acknowledges the current revision” distinguishes synchronization from a later rule hit.
+* Explain a project's origin through the technical requirement that motivated it. Remove promotional claims, conversational filler, rhetorical questions, and unnecessary metaphors.
+* Preserve conditions, defaults, exceptions, and uncertainty when shortening a passage. Specify which platform, version, or build configuration a restriction applies to. Distinguish a supported configuration from one that has been tested.
 
-## 範例
+## Proposals and evidence
 
-不建議
+* Describe the problem, proposed change, impact, tradeoffs, and verification in proportion to the scope of the proposal.
+* Distinguish current behavior from recommendations and hypotheses. Describe implementation and testing as complete only when verified.
+* Support figures and outcome claims with evidence. Summarize sources in your own words and link to them.
+* State when a rule applies, what it requires, and why. Distinguish requirements from recommendations. Define a rule once and link to it elsewhere.
 
-```text
-這次重構將全面提升程式碼品質，打造更優雅的架構。
-```
+## Example
 
-建議
+“This refactor will improve code quality and deliver a more elegant architecture” gives the reader no way to evaluate the change.
 
-```text
-建議把兩個入口重複的解析邏輯移到共用函式，統一驗證方式。
-合併前，確認無效輸入仍回傳原本的錯誤。
-```
+“Move the parsing logic shared by both entry points into one function. Before merging, verify that invalid input still returns the original error.”
 
-## 交叉參照
+## Common mistakes
 
-專案結構、驗證與發版要求見 [AGENTS.md](AGENTS.md)。
-
-## 常見錯誤
-
-- 句子變短了，卻仍把不同重點擠在同一段。
-- 刪掉限制，讓推測看起來像保證。
-- 把程式語法的標點改成全形。
-- 英文註解混用英式拼法，例如 `cancelled`、`towards`、`colour`。
+* Shortening sentences while leaving unrelated topics in the same paragraph.
+* Removing a qualification and turning a possibility into a guarantee.
+* Applying Chinese punctuation to code or commands.
+* Mixing British and American spellings in English comments, such as “cancelled” and “towards” alongside “color.”

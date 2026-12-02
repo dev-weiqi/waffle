@@ -2,7 +2,7 @@
 
 # Waffle
 
-使用 Waffle 查看偵錯版 App 的 HTTP 與 Socket 流量、建立模擬回應，並確認 SDK 命中了哪些規則。
+這份指南說明如何查看App 的 HTTP 與 Socket 流量、模擬回應，以及確認 SDK 實際使用了哪條規則。
 
 ```
 ┌─────────────────────┐         ws://host:9091/device        ┌──────────────────────┐
@@ -34,7 +34,7 @@ npm start                     # start the daemon
 open http://localhost:9091
 ```
 
-啟動偵錯版 App 後就會連線。若要試用範例：
+已整合 SDK 的App 會在啟動後自動連線。也可以執行下列範例：
 
 ```bash
 # Android, full demo (okhttp / ktor / socket.io / ktor-ws)
@@ -51,9 +51,9 @@ xcrun simctl launch booted dev.weiqi.waffle.samplecmp.ios   # open the sample, t
 
 ## 整合 SDK
 
-先依 [README](../README.zh-TW.md#加入-sdk) 整合 SDK。連線行為與執行時覆寫設定如下。
+先依 [README](../README.zh-TW.md#加入-sdk) 整合 SDK。
 
-* SDK 每 3 秒重新連線一次，背景服務未執行時會靜默重試，離線時最多暫存 1000 筆訊息。
+* 連不上背景服務時，SDK 每 3 秒會在背景重試一次，離線期間最多暫存 1000 筆訊息。
 * iOS 實機可直接透過 USB 連到背景服務，不需設定，也可用 `Waffle.start(appId = ..., host = "<Mac LAN IP>")` 透過 Wi-Fi 連線。
 * 可在執行時覆寫設定，不必重新建置。優先順序為覆寫值 ＞ `start()` 參數 ＞ 預設值。
 
@@ -69,31 +69,61 @@ adb shell setprop debug.waffle.host 192.168.1.20
 
 ## 使用網頁介面
 
-頂部工具列包含連線狀態圓點、裝置選擇器、全域搜尋（URL、方法、狀態、事件、負載）、淺色／深色切換，以及清除按鈕。
+在上方工具列可以查看連線狀態、選擇裝置、切換深淺色模式或清除紀錄。搜尋框可依 URL、HTTP 方法、狀態、事件名稱或訊息內容搜尋。
 
 ### API 分頁
 
 * 即時表格顯示時間（點擊欄位標題可反轉排序）、方法、狀態、URL、大小與耗時。`okhttp`／`ktor` 標章表示使用的函式庫，紫色 **MOCK** 標章表示模擬資料。
-* 每列詳情包含 URL、查詢參數、標頭與內容。JSON 會格式化顯示，可收合與複製。
-* JSON Tree 中明確帶時區的 ISO 時間會加上虛線底線，滑過或鍵盤聚焦可查看本機時間與 UTC 偏移，Escape 可關閉提示。文字選取、複製與 Raw 都保留原始時間，未帶時區的日期與數字不換算。
+* 點選一筆紀錄可查看 URL、查詢參數、標頭與內容。JSON 會自動排版，可以收合或複製。
+* 在 JSON Tree 中，帶時區的 ISO 時間戳記下方會有虛線。將滑鼠移上去，或用鍵盤移到該處，即可查看本機時間和 UTC 時差。按 Esc 可關閉提示。
+
+  選取文字、複製或切到 Raw 時都會保留原值，沒有時區的日期和數字也不會換算。
 * **Copy cURL** 依擷取內容產生指令，複製後另行執行才會送出請求。
 * **Mock this path** 會以請求方法、路徑與實際回應內容預填規則。
 
 ### Socket 分頁
 
 * 標籤顯示每個 socket（socket.io／ktor-ws）及其狀態。
-* 事件串流中，↑ 代表用戶端送出，↓ 代表伺服器傳入。點擊一列可查看負載與 ack。
+* 事件串流中，↑ 代表用戶端送出，↓ 代表伺服器傳入。點選事件可查看訊息內容和 ack。
 * 送出事件可使用 **Mock this event's ack**，傳入事件可使用 **Prefill push form**。
-* **Push Server → Client event** 會像伺服器送出事件一樣觸發 App 監聽器，可傳送至指定連線或裝置的所有連線（ktor-ws 會收到文字訊框）。
+* **Push Server → Client event** 可模擬伺服器推送事件，觸發 App 的監聽器。可指定一條連線或傳給裝置上的所有連線，ktor-ws 會收到文字訊框。
 
 ### Mock 編輯器
 
-從 API 開啟 HTTP 規則，從 Socket 開啟 Socket 規則。背景服務按裝置儲存規則，並將變更傳給 SDK 在本機執行。背景服務離線後，已同步的規則仍可使用。
+HTTP 規則在 API 分頁編輯，Socket 規則在 Socket 分頁編輯。背景服務依裝置儲存規則，再同步給裝置上的 SDK。同步後即使背景服務離線，規則仍會生效。
 
 * **HTTP rules**：比對方法（ANY 表示任意方法）與完整請求路徑，使用指定的狀態、標頭及內容回應，可選擇加入延遲。命中的請求不會送到網路。
 * 內容與 socket 負載會在每次命中時展開 `${randomId}`、`${now}`（ISO-8601 UTC）及 `${randomString(min~max)}`。
-* **Socket rules**：*sio ack* 比對送出的事件名稱，攔下事件，並在本機以指定負載呼叫 ack（JSON 陣列代表多個參數）。*ws reply* 以子字串比對送出的 ktor-ws 文字訊框，捨棄該訊框，再將指定回覆注入為傳入訊框。兩者都可設定延遲。
-* 核取方塊可停用規則而不刪除。停止編輯片刻後會自動儲存，儲存狀態顯示在編輯器底部。
+* **Socket.IO**：*sio ack* 依名稱攔下送出的事件，在裝置上以規則指定的資料呼叫 ack。若要傳多個參數，請使用 JSON 陣列。可設定回覆延遲。
+* **Ktor WebSocket**：*ws reply* 會攔下含有指定文字的傳出訊框，再將模擬回覆當作傳入訊框交給 App。這類規則也可設定延遲。
+* 取消勾選即可暫停使用規則。
+* 停止輸入後，編輯器會自動儲存變更，並在面板底部顯示儲存狀態。
+
+**從流量建立規則**
+
+* **Mock this path** 預設僅使用路徑條件（**Path only**）。若要區分同一路徑的請求，先從選單勾選查詢參數、完整的 JSON 物件或兩者，再按主按鈕建立規則。
+
+  路徑中的 `{id}` 可比對單一區段，例如 `/users/{id}`。
+* **Mock this ack** 預設只比對事件名稱（**Event only**）。若第一個送出的參數是 JSON 物件，可從選單加入欄位條件。
+* **Break on this path** 只比對 HTTP 方法與路徑，忽略查詢參數與內容。按 **Remove breakpoint** 可移除斷點。
+
+**調整比對條件與回應**
+
+展開 **Request conditions**，即可組合 **Request headers**、**Query parameters** 和 JSON **Body conditions**。標頭可以手動輸入，也可以從最近一筆符合方法與路徑的請求中選取。
+
+指定的條件必須全部符合，額外的物件欄位不影響比對。
+
+裝置上的 SDK 必須支援所選條件。
+
+條件區預設收合。從流量帶入條件時，編輯器會自動開啟對應分頁，同時帶入查詢參數和內容時會選取 **Body**。
+
+瀏覽器會依裝置記住各條規則的分頁和展開狀態，重新開啟面板或整理頁面後仍會保留。
+
+回應內容和延遲在回應區設定。要沿用現有規則，可按 **Copy** 再編輯回應。
+
+如需修改特定 JSON 欄位，可用 MCP 的 `copy_mock_with_fields` 建立副本。副本預設停用，只屬於所選裝置，原規則不受影響，也無須更新 SDK。
+
+詳見 [複製並修改 JSON 欄位](../server/daemon/MCP.zh-TW.md#複製並修改-json-欄位)。
 
 ## 測試端點（背景服務提供，供範例使用）
 
@@ -118,7 +148,11 @@ adb shell setprop debug.waffle.host 192.168.1.20
 
 ## MCP
 
-AI 工具可透過 `waffle mcp` 的 stdio 介面操作同一個背景服務，包含 HTTP query／body 條件、Socket payload 條件及回應斷點。設定、參數與範例請見 [MCP 指南](../server/daemon/MCP.zh-TW.md)。UI 與 MCP 共用模擬規則和流量，透過 MCP 清除流量會影響所有裝置。
+AI 工具可透過 `waffle mcp`（stdio）設定 HTTP 查詢參數、請求內容或 Socket 訊息的比對條件，也能設定回應斷點。
+
+設定方式和範例見 [MCP 指南](../server/daemon/MCP.zh-TW.md)。
+
+MCP 與網頁介面共用規則和流量紀錄。透過 MCP 清除流量時，所有裝置的紀錄都會一併清除。
 
 ## 開發
 

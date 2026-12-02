@@ -2,7 +2,7 @@ English | [繁體中文](GUIDE.zh-TW.md)
 
 # Waffle
 
-Use Waffle to inspect HTTP and Socket traffic from a debug app, create mock responses, and verify which rules the SDK matched.
+Use Waffle to inspect HTTP and Socket traffic from an app, create mock responses, and verify which rules the SDK matched.
 
 ```
 ┌─────────────────────┐         ws://host:9091/device        ┌──────────────────────┐
@@ -34,7 +34,7 @@ npm start                     # start the daemon
 open http://localhost:9091
 ```
 
-Launch your debug app and it connects. To try the samples:
+Launch the app with the SDK installed and it connects. To try the samples:
 
 ```bash
 # Android, full demo (okhttp / ktor / socket.io / ktor-ws)
@@ -79,7 +79,9 @@ event, payload), a light / dark toggle and a clear button.
 - Live table of time (click the header to flip sort), method, status, URL, size and
   duration. `okhttp` / `ktor` badges show the library; a purple **MOCK** badge marks mocks.
 - Row details: URL, query, headers and bodies (JSON pretty printed, collapsible, copyable).
-- In JSON Tree, zoned ISO timestamps have a dashed underline. Hover or focus to see local time and its UTC offset; Escape dismisses the tooltip. Text selection, Copy, and Raw retain the original timestamp. Dates without a time zone and numeric values are not converted.
+- In JSON Tree, zoned ISO timestamps have a dashed underline. Hover or focus to see local time and its UTC offset; Escape dismisses the tooltip.
+
+  Text selection, Copy, and Raw retain the original timestamp. Dates without a time zone and numeric values are not converted.
 - **Copy cURL** copies a command based on the captured request. Run it separately to send a request.
 - **Mock this path** prefills a rule from the method, path and real response body.
 
@@ -103,7 +105,34 @@ Edit HTTP rules from API and Socket rules from Socket. The daemon stores rules b
   the ack locally with your payload (JSON array = multiple args). *ws reply* matches
   outgoing ktor-ws text frames by substring, drops them and injects your reply as an
   incoming frame. Both take an optional delay.
-- The checkbox disables a rule without deleting it. Edits save automatically after a short pause. Check the editor footer for save status.
+- The checkbox disables a rule without deleting it.
+- Edits save automatically after a short pause. Check the editor footer for save status.
+
+**Create rules from traffic**
+
+* **Mock this path** defaults to **Path only**. To distinguish requests to the same path, select the captured query, complete JSON object body, or both from the menu, then press the main button.
+
+  In a path such as `/users/{id}`, the placeholder matches one segment.
+* **Mock this ack** defaults to **Event only**. Its menu can add conditions on JSON object fields in the first outgoing argument.
+* **Break on this path** matches only the HTTP method and path, ignoring query and body conditions. Select **Remove breakpoint** to remove it.
+
+**Edit conditions and replies**
+
+Under **Request conditions**, combine **Request headers**, **Query parameters**, and JSON **Body conditions**. Pick headers from the latest request matching the method and path, or enter them manually.
+
+Every specified condition must match. Extra object fields are ignored.
+
+The device SDK must support the conditions you select.
+
+The condition panel starts collapsed. Importing captured conditions opens their tab, or **Body** when importing both query and body.
+
+The browser remembers each device rule’s tab and expanded state after closing the panel or reloading.
+
+Set the reply and delay in the response editor. To reuse a rule, select **Copy** and edit the response.
+
+MCP’s `copy_mock_with_fields` can replace individual JSON fields in a disabled, device-local copy. It preserves the original and requires no SDK update.
+
+See [field-copy details](../server/daemon/MCP.md#copy-with-json-field-changes).
 
 ## Test endpoints (daemon, used by the samples)
 
@@ -136,8 +165,12 @@ Edit HTTP rules from API and Socket rules from Socket. The daemon stores rules b
 
 AI clients can use the same daemon through `waffle mcp` (stdio). The tools include
 HTTP query/body conditions, Socket payload conditions and
-response breakpoints. See [the MCP guide](../server/daemon/MCP.md) for setup,
-arguments and examples. The UI and MCP share mock rules and traffic; clearing
+response breakpoints.
+
+See [the MCP guide](../server/daemon/MCP.md) for setup,
+arguments and examples.
+
+The UI and MCP share mock rules and traffic; clearing
 traffic through MCP clears it for all devices.
 
 ## Development

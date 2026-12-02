@@ -1,14 +1,14 @@
-# Waffle 開發規範
+# Waffle development guidelines
 
-使用者指示優先於本文件。
+User instructions take precedence over these guidelines.
 
-## 規則索引
+## Required reading
 
-| 文件 | 何時閱讀 |
+| Document | Read before |
 | --- | --- |
-| [writing.md](writing.md) | 撰寫或修改文件、提案、規則、原始碼與範例註解前 |
-| [PROTOCOL.md](PROTOCOL.md) | 修改訊息格式、規則欄位或同步流程前 |
-| [MCP.md](server/daemon/MCP.md) | 修改 MCP 工具、參數、回傳值或遮罩行為前 |
+| [writing.md](writing.md) | Writing or editing documents, proposals, rules, source code, or example comments |
+| [PROTOCOL.md](PROTOCOL.md) | Changing message formats, rule fields, or synchronization |
+| [MCP.md](server/daemon/MCP.md) | Changing MCP tools, parameters, return values, or redaction |
 
 Waffle captures and mocks an app's HTTP and Socket traffic through its SDK and local daemon.
 `client/` is a Kotlin Multiplatform SDK; `server/` is a Node daemon plus a React UI.
@@ -25,7 +25,13 @@ Waffle captures and mocks an app's HTTP and Socket traffic through its SDK and l
 ## Change requirements
 
 1. **A protocol change updates `PROTOCOL.md` in the same change.** A new message field lands in `PROTOCOL.md`, `client/core/.../Protocol.kt` and `server/ui/src/state.ts` together. Review `normalizeMocks` when adding fields. A field passing through the daemon does not establish SDK support.
-   A new mock-rule field must also be checked in: the daemon store (`normalizeMocks`, starred split, `~/.waffle/mocks.json`), device sync (stripped like `starred`, or seen by the SDK?), the UI editors, duplicate detection (`httpSig` / `socketSig`) and `orderForSync`, export/import (fields re-enter through the PUT path), and MCP schemas, handlers, tests and both language guides.
+
+   For each new mock-rule field, check:
+
+   * Storage and transfer: `normalizeMocks`, the starred split, `~/.waffle/mocks.json`, and export/import through PUT.
+   * Device sync: determine whether the SDK receives the field or the daemon strips it like `starred`.
+   * UI editors, duplicate detection (`httpSig` / `socketSig`), and `orderForSync`.
+   * MCP schemas, handlers, tests, and both language guides.
 2. **Non-trivial logic ships with a test.** Pure logic (mock matching, placeholder expansion, protocol serialization) goes in `client/core/src/commonTest`, in the style of `MockRegistryTest` / `MockPlaceholdersTest`.
 3. **The SDK must never affect the host app.** Swallow errors, reconnect silently, cap buffers (1000 messages offline).
 4. **Keep `sample` and `sample-cmp` in parity:** same layout, headers and action labels. Only difference: CMP is ktor only.
@@ -36,8 +42,8 @@ Waffle captures and mocks an app's HTTP and Socket traffic through its SDK and l
 Report changes split by side:
 
 ```
-server：<daemon / ui changes, or 無>
-client：<SDK / sample changes, or 無>
+server: <daemon / ui changes, or none>
+client: <SDK / sample changes, or none>
 ```
 
 Tests, typecheck and build must pass:
@@ -49,9 +55,15 @@ cd ../server/daemon && npm run typecheck
 cd ../ui && npm run build
 ```
 
-Cover logic with unit tests in `client/core` / `client/okhttp`, not device runs. For SDK behaviour that cannot be unit tested, add a throwaway `JavaExec` harness in `client/ktor-ws` jvmTest (see `wsDebug` / `sseDebug`), assert against the real daemon, then delete it. Start an emulator or simulator only when nothing else can verify the change (on-device UI, adb reverse, platform glue).
+Cover logic with unit tests in `client/core` / `client/okhttp`, not device runs.
 
-**Traffic transformations require compatibility checks.** try/catch prevents exceptions from escaping; code that rewrites traffic (ktor tee and mock rebuild, okhttp tee and mock response, the ws and socketio wrappers) can still be wrong for unknown consumers. Transform only recognized cases and pass anything with an unknown marker (such as an engine-level response adapter) through untouched. Before an SDK release, run every sample button, including both SSE styles; add a button when a real app uses a new consumption style.
+For SDK behavior that cannot be unit tested, add a throwaway `JavaExec` harness in `client/ktor-ws` jvmTest (see `wsDebug` / `sseDebug`), assert against the real daemon, then delete it.
+
+Start an emulator or simulator only when nothing else can verify the change (on-device UI, adb reverse, platform glue).
+
+**Traffic transformations require compatibility checks.** try/catch prevents exceptions from escaping; code that rewrites traffic (ktor tee and mock rebuild, okhttp tee and mock response, the ws and socketio wrappers) can still be wrong for unknown consumers. Transform only recognized cases and pass anything with an unknown marker (such as an engine-level response adapter) through untouched.
+
+Before an SDK release, run every sample button, including both SSE styles; add a button when a real app uses a new consumption style.
 
 ## Implementation constraints
 

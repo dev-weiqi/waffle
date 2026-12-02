@@ -2,7 +2,9 @@ English | [繁體中文](MCP.zh-TW.md)
 
 # Waffle MCP
 
-Connect an AI client to `waffle mcp` to inspect HTTP and Socket traffic, edit mocks, inject events, and control response breakpoints. MCP talks to the running daemon over REST. MCP itself needs no SDK update, but each mock feature requires its advertised SDK capability.
+Connect an AI client to `waffle mcp` to inspect HTTP and Socket traffic, edit mocks, inject events, and control response breakpoints.
+
+MCP talks to the running daemon over REST. MCP itself needs no SDK update, but each mock feature requires its advertised SDK capability.
 
 ## Example prompts
 
@@ -45,8 +47,11 @@ Keep the daemon running. Configure your MCP client to launch a separate process:
 
 Replace the absolute path and app ID. `env` is optional. The JSON shape above is
 for clients that use `mcpServers`; in other clients set the same executable, args
-and environment through their MCP settings. For an installed package, use `"command": "waffle", "args": ["mcp"]`, or
+and environment through their MCP settings.
+
+For an installed package, use `"command": "waffle", "args": ["mcp"]`, or
 `"command": "npx", "args": ["-y", "@dev-weiqi/waffle", "mcp"]`.
+
 `waffle mcp` does not start
 the daemon and reserves stdout for MCP messages.
 
@@ -74,7 +79,9 @@ WAFFLE_REDACT_BODY_FIELDS=sessionKey,otp WAFFLE_REDACT_HEADERS=X-My-Token node s
 
 With no explicit `deviceId`, tools use the single connected device (optionally
 narrowed by app ID). If that is ambiguous, traffic reads cover matching devices;
-mutations require `deviceId`. `get_state` always lists all daemon devices, mocks
+mutations require `deviceId`.
+
+`get_state` always lists all daemon devices, mocks
 and breakpoints. `clear_traffic` always affects **all devices**, regardless of app ID.
 
 ## Tools
@@ -94,38 +101,67 @@ and breakpoints. `clear_traffic` always affects **all devices**, regardless of a
 | `resolve_breakpoint` | Resume with optional edits, or abort a paused response. | `id`, `action` (`resume`, `abort`), `deviceId?`, `status?`, `headers?`, `body?` |
 
 HTTP request and response are separate messages with the same ID. HTTP method,
-status, URL and user ID filters correlate them within a device. `limit` returns
+status, URL and user ID filters correlate them within a device.
+
+`limit` returns
 the last N **messages**, not N complete flows; use `get_entry` for a full flow.
+
 `bodyContains` searches each message's body, socket payload.
 `event` matches a socket event name exactly; `userId` matches the
-captured identity exactly (empty string means explicitly unset). The response
+captured identity exactly (empty string means explicitly unset).
+
+The response
 preserves image `bodyBase64`, truncation, delay and error fields, socket labels. Large image bodies may exceed the MCP client's message size limit.
 
 ### Mock fields
 
 Common fields: `enabled`, `name`, `starred`, `delayMs` (nonnegative milliseconds).
 `starred` shares the rule across devices with the same app ID; editing/deleting
-it affects those devices too. New rules are inserted first within their group;
+it affects those devices too.
+
+New rules are inserted first within their group;
 shared rules precede device-only rules. IDs and creation timestamps are generated.
 
 HTTP requires `urlPattern`, a request path without scheme, host or query. A whole segment such as `{id}` matches one nonempty segment (`http-path-templates`).
+
 Optional fields: `method` (null matches any), `status` (default 200), `headers`,
 `body`, `delayOnly`, `queryParams` (string values), `bodyMatch` (a JSON object encoded
 as a string). `delayOnly: true` delays the real request instead of mocking a response.
 
-Use `create_mock({"urlPattern":"/users/{id}","requestHeaders":{"Accept-Language":"zh-TW","X-Version":"2"}})` to require both request headers. Header names ignore case. Any one exact value on a repeated header satisfies that condition. `update_mock` replaces the map, and `requestHeaders: {}` clears it. Nonempty maps require `http-header-mocks`. The `headers` field still sets response headers.
+Both request headers must match in this `create_mock` example.
 
-Socket requires `type: "socket"` and `event`. Optional fields: `transport`
+```json
+{
+  "urlPattern": "/users/{id}",
+  "requestHeaders": {
+    "Accept-Language": "zh-TW",
+    "X-Version": "2"
+  }
+}
+```
+
+Header names ignore case. Any one exact value on a repeated header satisfies that condition.
+
+`update_mock` replaces the map, and `requestHeaders: {}` clears it. Nonempty maps require `http-header-mocks`. The `headers` field still sets response headers.
+
+Socket requires `type: "socket"` and `event`.
+
+Optional fields: `transport`
 (`socketio` by default, or `ktor-ws`), `ackPayload`, `payloadMatch` (a JSON object
-encoded as a string), `pushEvent`, `pushPayload`. Socket.IO ack/push payloads are
+encoded as a string), `pushEvent`, `pushPayload`.
+
+Socket.IO ack/push payloads are
 JSON argument arrays. Ktor WS uses raw text frames; its `event` is an outgoing
 substring matcher and `ackPayload` is the reply frame. `pushEvent`/`pushPayload`
 apply only to Socket.IO event replies.
 
 Set `bodyMatch`/`payloadMatch` to null or empty string to remove a condition.
+
 Query/body/payload conditions use `http-query-mocks`, `http-body-mocks` and
 `socket-payload-mocks` SDK capabilities. Unsupported conditional rules are not sent
-to old SDKs. Bodies and replies support `${randomId}`, `${now}` and
+to old SDKs.
+
+Bodies and replies support `${randomId}`, `${now}` and
 `${randomString(min~max)}`. Invalid arguments are rejected before mutation.
 
 Mock writes read the current full rule set before updating it. One MCP process
@@ -136,6 +172,7 @@ another MCP process, which can overwrite changes based on an older snapshot.
 
 Each rule has `id`, `urlPattern`, optional `method`, `enabled`, and
 `phase: "response"`. Read `get_state.pausedHits` to find a hit's ID and device.
+
 Breakpoints apply to supported real HTTP text responses, not mocked responses,
 SSE streams or image/upgrade responses. Disconnecting releases paused calls.
 
@@ -154,8 +191,10 @@ Use an existing HTTP rule ID from `get_state` with `copy_mock_with_fields`:
 The source body must be valid JSON. Paths are JSON Pointers, for example `/items/0/name`;
 escape `/` in a field name as `~1` and `~` as `~0`. Only existing fields of the same JSON
 type can be replaced. Additions, deletions and root replacement are not supported.
+
 Supply 1 to 100 distinct, non-overlapping paths. Any invalid replacement rejects the entire
 copy. Bodies containing unsafe integers are rejected to avoid corrupting unrelated values.
+
 JSON is reformatted; whitespace and key order are not preserved. Validation covers JSON
 structure and types, not the app's business schema.
 
@@ -178,11 +217,13 @@ It does not persist rules; preview values are unmasked.
 
 `save_scenario({name, appId, rules, id?})` persists a template in the daemon mock store.
 Rules use the `create_mock` fields without deviceId. An existing id updates that template.
+
 `list_scenarios({appId?})` returns metadata and required parameter names, not bodies.
+
 `delete_scenario({id})` removes a template without removing its previously applied rules.
+
 `apply_scenario({id, deviceId?, parameters})` atomically adds fresh device-local rules and returns
-`{deviceId, scenarioId, ruleIds, status: "sent"}`. This is not SDK readiness confirmation.
-The connected device must have the template's appId. All required parameters, and no extras,
+`{deviceId, scenarioId, ruleIds, status: "sent"}`. This is not SDK readiness confirmation. The connected device must have the template's appId. All required parameters, and no extras,
 must be provided. Existing rules and shared-rule precedence remain unchanged.
 
 ```json
@@ -195,23 +236,34 @@ must be provided. Existing rules and shared-rule precedence remain unchanged.
 
 Apply with `{"id":"scenario-id","parameters":{"characterId":"194","count":0}}`.
 Inside JSON bodies, a complete `{{parameter}}` string becomes the supplied JSON scalar;
-embedded replacements remain strings and are escaped by JSON serialization. Path parameters
+embedded replacements remain strings and are escaped by JSON serialization.
+
+Path parameters
 must be nonempty single segments using letters, digits, `_`, `.`, `~` or `-`.
-SDK placeholders such as `${randomId}` remain unchanged. Repeated application creates new
+SDK placeholders such as `${randomId}` remain unchanged.
+
+Repeated application creates new
 rules; use returned IDs for cleanup. Scenario templates use the existing UI and SDK rule format.
 
 ## Verification runs
 
 `start_run({deviceId?, name?, scenarioId?, parameters?})` creates a persistent run, optionally
-applying a scenario in the same transaction. Returns `{run, status: "sent"}`. Use
+applying a scenario in the same transaction. Returns `{run, status: "sent"}`.
+
+Use
 `create_mock({runId, ...fields})` to add more rules; the run supplies the device and forces
-new rules to be device-local. `list_runs({deviceId?})` includes finished and unfinished runs
+new rules to be device-local.
+
+`list_runs({deviceId?})` includes finished and unfinished runs
 and survives daemon restarts. The MCP appId setting scopes this listing.
 
 `end_run({runId})` removes only the recorded IDs from that device. It never clears traffic,
 other runs, or existing rules. Calling it again is safe. Rules moved into the shared bucket
-block cleanup until explicitly unshared. Offline cleanup updates persistent daemon state but
+block cleanup until explicitly unshared.
+
+Offline cleanup updates persistent daemon state but
 returns `cleanup-pending-device`; online cleanup returns `cleanup-sent`, not an SDK ACK.
+
 No automatic expiry is assumed. End every run explicitly, including after failed verification.
 No SDK update is required for run ownership and daemon-side cleanup.
 
@@ -220,17 +272,41 @@ No SDK update is required for run ownership and daemon-side cleanup.
 `get_run_status({runId, waitMs?})` reads `supported`, `connected`, `ready`, `revision`,
 `acknowledged`, `omittedRuleIds` and recent exact-rule `hits`. waitMs is 0 to 30000 and
 waits only for readiness, stopping early for unsupported/offline devices. Poll again after
-UI interaction for hits. Active runs are ready only when every owned rule was included and
+UI interaction for hits.
+
+Active runs are ready only when every owned rule was included and
 the SDK ACKed the current sync. Ended runs are ready when the SDK ACKs their removal.
+
 This requires SDK capability `mock-observability`. Hits are bounded, in-memory matching
 evidence; they do not prove response completion or UI correctness. A shared rule may take
 precedence even when a local run is ready. No network request is blocked by waiting in MCP.
 
 ### Sequential responses
 
-Use `create_mock` or `update_mock` with `sequence: {steps:[{status:503,body:"retry"},{status:200,body:"ok"}],onExhausted:"last",resetToken:""}`. Each step accepts status, headers, body and delayMs.
+Set `sequence` with `create_mock` or `update_mock`. Example field value:
 
-Use `last`, `loop` or `stop` for exhaustion; stop fails matching requests and never falls through to the server. Reset by updating the sequence with a new resetToken. Set sequence to null to return to static responses.
+```json
+{
+  "steps": [
+    {
+      "status": 503,
+      "body": "retry"
+    },
+    {
+      "status": 200,
+      "body": "ok"
+    }
+  ],
+  "onExhausted": "last",
+  "resetToken": ""
+}
+```
+
+Each step accepts status, headers, body and delayMs.
+
+Use `last`, `loop` or `stop` for exhaustion; stop fails matching requests and never falls through to the server.
+
+Reset by updating the sequence with a new resetToken. Set sequence to null to return to static responses.
 
 Requires SDK capability `http-sequences`; inspect `get_run_status` for readiness and zero-based `hits[].stepIndex`. A hit means selection, not completion.
 
@@ -238,34 +314,67 @@ Only matched requests count, including background calls. JSON field copies only 
 
 ### Timed SSE streams
 
-Use `create_mock` / `update_mock` with `sse: {events:[{data:"first",delayMs:100},{event:"done",data:"second",delayMs:500}],ending:"close"}`. Each event supports data, event, id, retry and delayMs.
+Set `sse` with `create_mock` or `update_mock`. Example field value:
 
-Requires status 200 and SDK capability `http-sse-mocks`. Cannot combine with sequence or delayOnly; clear old modes with null when switching. SSE data is plain text or serialized JSON, without wire prefixes. JSON data and sequence step bodies support escaped scenario parameters.
+```json
+{
+  "events": [
+    {
+      "data": "first",
+      "delayMs": 100
+    },
+    {
+      "event": "done",
+      "data": "second",
+      "delayMs": 500
+    }
+  ],
+  "ending": "close"
+}
+```
+
+Each event supports data, event, id, retry and delayMs.
+
+Requires status 200 and SDK capability `http-sse-mocks`. Cannot combine with sequence or delayOnly; clear old modes with null when switching.
+
+SSE data is plain text or serialized JSON, without wire prefixes. JSON data and sequence step bodies support escaped scenario parameters.
 
 Endings: close normally, open until caller cancellation/timeout, or disconnect with a read error after emitting the last event (unread buffered bytes may be lost).
 
 Each matching request starts from event 1. Client auto-reconnect can create another stream; this feature does not disable it.
 
-`get_run_status` confirms synchronization and rule matching, not consumption or UI rendering. Responses deliberately report null body for timed streams. Use the app's stream consumer to verify event timing.
+`get_run_status` confirms synchronization and rule matching, not consumption or UI rendering.
+
+Responses deliberately report null body for timed streams. Use the app's stream consumer to verify event timing.
 
 ## Wait for hits and export evidence
 
 `wait_for_hits({runId, ruleIds, minHits?, timeoutMs?, sinceTimestamp?, stepIndex?})`
 waits until **every** selected run-owned rule has at least `minHits` retained hits
-(default 1) and the device has acknowledged the current rules. Counts include hits
+(default 1) and the device has acknowledged the current rules.
+
+Counts include hits
 since the run started, or since `sinceTimestamp` when later. `stepIndex` optionally
 selects a zero-based sequence step. Use a timestamp captured before triggering the
-app to exclude earlier hits. The default timeout is 10 seconds, capped at 30 seconds;
+app to exclude earlier hits.
+
+The default timeout is 10 seconds, capped at 30 seconds;
 0 checks once. Background requests matching the same rule also count.
 
 The result contains `matched`, `reason`, per-rule `observedHits`, first/last hit times
 and evidence limits. Reasons are `matched`, `timeout`, `ended`, `disconnected` or
-`unsupported`. Unknown or unrelated rule IDs are errors. No traffic or rules change.
+`unsupported`.
+
+Unknown or unrelated rule IDs are errors. No traffic or rules change.
 
 `export_run_summary({runId})` returns `{summary, markdown}` for the caller to save as
-JSON or Markdown. It does not write arbitrary filesystem paths. The snapshot includes
+JSON or Markdown. It does not write arbitrary filesystem paths.
+
+The snapshot includes
 run-owned rule IDs, synchronization, connection state, retained counts and timestamps;
-it excludes rule bodies, headers and traffic content. Export before daemon shutdown.
+it excludes rule bodies, headers and traffic content.
+
+Export before daemon shutdown.
 After ending a run, readiness describes cleanup acknowledgment, not its original setup.
 
 Both tools use in-memory matching evidence: the latest 1000 hits across all devices,
@@ -279,11 +388,15 @@ existing `mock-observability` support.
 
 The daemon masks known sensitive headers and JSON keys, token-shaped strings
 (JWT, Bearer/Basic and PEM), and sensitive URL query parameters. This covers
-HTTP bodies, Socket payloads/acks, and MCP state reads. Stored
+HTTP bodies, Socket payloads/acks, and MCP state reads.
+
+Stored
 traffic and the UI WebSocket remain unchanged. MCP offers no raw-read option;
 REST `/api/entries?redact=0` is an explicit local debugging bypass.
 
-Arbitrary plaintext secrets, image contents, and unknown field names may remain. Configure `WAFFLE_REDACT_HEADERS` and `WAFFLE_REDACT_BODY_FIELDS` on the daemon for project-specific names. The daemon has
+Arbitrary plaintext secrets, image contents, and unknown field names may remain. Configure `WAFFLE_REDACT_HEADERS` and `WAFFLE_REDACT_BODY_FIELDS` on the daemon for project-specific names.
+
+The daemon has
 no authentication; keep the default loopback binding or use a trusted network.
 
 See [the protocol](../../PROTOCOL.md) and [the user guide](../../docs/GUIDE.md).
