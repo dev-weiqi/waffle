@@ -8,8 +8,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +44,7 @@ fun newId(): String = Uuid.random().toString()
 fun now(): Long = epochMillis()
 
 object Waffle {
-    private val queue = Channel<DeviceMessage>(1000, BufferOverflow.DROP_OLDEST)
+    private val queue = PendingMessages()
 
     internal var reportSinkForTests: ((DeviceMessage) -> Unit)? = null
 
@@ -100,7 +98,7 @@ object Waffle {
         scope = null
     }
 
-    /** Reports one message. While disconnected, up to 1000 messages are buffered (oldest dropped). */
+    /** Reports one message. While disconnected, the newest 500 messages fit within an estimated 8 MiB budget. */
     fun report(msg: DeviceMessage) {
         if (msg is SocketStatusMsg) {
             liveConnections =
@@ -108,7 +106,7 @@ object Waffle {
                 else liveConnections - msg.connectionId
         }
         reportSinkForTests?.invoke(msg)
-        queue.trySend(msg)
+        queue.offer(msg)
     }
 
     /**
@@ -187,7 +185,10 @@ object Waffle {
             }
         }
         val sender = launch {
-            for (msg in queue) send(WaffleJson.encodeToString<DeviceMessage>(msg))
+            while (isActive) {
+                send(WaffleJson.encodeToString<DeviceMessage>(queue.receive()))
+                flush()
+            }
         }
         try {
             for (frame in incoming) {

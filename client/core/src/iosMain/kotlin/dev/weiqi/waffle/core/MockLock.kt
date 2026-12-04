@@ -2,8 +2,10 @@ package dev.weiqi.waffle.core
 
 import platform.Foundation.NSRecursiveLock
 
-private val mockLock = NSRecursiveLock()
-internal actual fun <T> mockLocked(block: () -> T): T {
-    mockLock.lock()
-    try { return block() } finally { mockLock.unlock() }
+internal actual class SdkLock {
+    private val lock = NSRecursiveLock()
+    actual fun <T> withLock(block: () -> T): T {
+        lock.lock()
+        try { return block() } finally { lock.unlock() }
+    }
 }

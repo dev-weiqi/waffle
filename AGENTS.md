@@ -33,7 +33,7 @@ Waffle captures and mocks an app's HTTP and Socket traffic through its SDK and l
    * UI editors, duplicate detection (`httpSig` / `socketSig`), and `orderForSync`.
    * MCP schemas, handlers, tests, and both language guides.
 2. **Non-trivial logic ships with a test.** Pure logic (mock matching, placeholder expansion, protocol serialization) goes in `client/core/src/commonTest`, in the style of `MockRegistryTest` / `MockPlaceholdersTest`.
-3. **The SDK must never affect the host app.** Swallow errors, reconnect silently, cap buffers (1000 messages offline).
+3. **The SDK must never affect the host app.** Swallow errors, reconnect silently, cap buffers (500 pending messages, estimated 8 MiB total).
 4. **Keep `sample` and `sample-cmp` in parity:** same layout, headers and action labels. Only difference: CMP is ktor only.
 5. **Commits:** split by feature. Describe only the change, without authorship or generation trailers. Push only when the user authorizes it. Local commits are allowed.
 
@@ -78,7 +78,7 @@ Before an SDK release, run every sample button, including both SSE styles; add a
 - **`core` must not bundle a ktor engine.** All engines register for `HttpClient()` auto-discovery at the same priority. Waffle owns a local WebSocket transport using Ktor network sockets and never registers an HTTP engine in the host app.
 - **KMP `commonMain` has no reflection and no host APIs** like `Date.now()` / `Math.random()`; use `expect` / `actual` (see `Platform.kt`).
 - **Android's ICU regex is stricter than the JVM's:** a bare `}` compiles on the JVM but throws `PatternSyntaxException` at class init on Android (`ExceptionInInitializerError` in the host). jvmTest cannot catch it; escape every literal brace and keep regexes out of hot init paths.
-- **Clearing traffic must survive buffer replay:** a reconnecting SDK dumps up to 1000 buffered messages. The daemon keeps per-kind clear watermarks (`clearedAt` in `server.ts`) and drops messages older than the last clear (5 s skew tolerance).
+- **Clearing traffic must survive buffer replay:** a reconnecting SDK dumps up to 500 buffered messages. The daemon keeps per-kind clear watermarks (`clearedAt` in `server.ts`) and drops messages older than the last clear (5 s skew tolerance).
 - The UI version comes from `server/daemon/package.json` at build time (`__APP_VERSION__` in `vite.config.ts`); do not hardcode it.
 
 ## Releasing

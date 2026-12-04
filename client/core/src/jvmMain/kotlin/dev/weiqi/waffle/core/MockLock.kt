@@ -1,4 +1,5 @@
 package dev.weiqi.waffle.core
 
-private val mockLock = Any()
-internal actual fun <T> mockLocked(block: () -> T): T = synchronized(mockLock, block)
+internal actual class SdkLock {
+    actual fun <T> withLock(block: () -> T): T = synchronized(this, block)
+}

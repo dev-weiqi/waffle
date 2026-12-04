@@ -54,7 +54,7 @@ xcrun simctl launch booted dev.weiqi.waffle.samplecmp.ios   # open the sample, t
 Start with the [SDK integration steps](../README.md#add-the-sdk). Connection behavior and runtime overrides are listed below.
 
 - The SDK reconnects every 3 s, retries silently while the daemon is down and buffers up
-  to 1000 messages offline.
+  to 500 pending messages within an estimated 8 MiB. Older messages are evicted first.
 - A real iOS device reaches the daemon over USB with no setup, or over Wi-Fi with
   `Waffle.start(appId = ..., host = "<Mac LAN IP>")`.
 - Runtime overrides (override > `start()` args > defaults), no rebuild needed:

@@ -1,3 +1,8 @@
 package dev.weiqi.waffle.core
 
-internal expect fun <T> mockLocked(block: () -> T): T
+internal expect class SdkLock() {
+    fun <T> withLock(block: () -> T): T
+}
+
+private val mockLock = SdkLock()
+internal fun <T> mockLocked(block: () -> T): T = mockLock.withLock(block)
