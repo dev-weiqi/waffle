@@ -72,7 +72,7 @@ await new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej) })
 const send = m => ws.send(JSON.stringify(m))
 send({
   type: 'hello', deviceId: 'previewpx9', deviceName: 'Pixel 9 Pro', platform: 'android',
-  appId: 'com.example.checkout', sdkVersion: '1.0.0', capabilities: ['http', 'socketio'],
+  appId: 'com.example.checkout', sdkVersion: '1.0.1', capabilities: ['http', 'socketio'],
 })
 await sleep(300)
 
@@ -115,9 +115,10 @@ await sleep(600)
 // ---- shoot the app ----
 const exe = chromiumExecutable()
 const browser = await chromium.launch(exe ? { executablePath: exe } : { channel: 'chrome' })
-const page = await browser.newPage({ viewport: { width: 1480, height: 710 }, deviceScaleFactor: 2 })
+const page = await browser.newPage({ viewport: { width: 1480, height: 746 }, deviceScaleFactor: 2 })
 // a roomier detail pane, so the toolbar and body clear the window edge instead of clipping
 await page.addInitScript(() => {
+  window.waffleDesktop = { macTitleBar: true, getConfig: async () => ({}) }
   localStorage.setItem('waffle-device', 'previewpx9')
   localStorage.setItem('waffle-detail-w', '620')
 })
@@ -130,6 +131,8 @@ await sleep(500)
 await page.evaluate(() => document.querySelector('.topbar button.ghost.danger')?.remove())
 await page.locator('.list-scroll tbody tr').first().click()
 await sleep(600)
+await page.locator('.mac-titlebar').waitFor()
+await page.locator('tr[data-latest]:visible:not([data-selected])').getByTitle('Latest').waitFor()
 const appShot = await page.screenshot()
 
 // ---- hero + mac window chrome around it ----
@@ -146,10 +149,10 @@ const wrapper = `<!doctype html><meta charset="utf-8"><style>
   .hero h1 { font-size: 34px; font-weight: 750; letter-spacing: -.02em; color: #1a1c22; }
   .hero span { font-size: 20px; color: #70737c; margin-left: 6px; }
   .win {
-    background: #fff; border-radius: 12px; overflow: hidden;
+    position: relative; background: #fff; border-radius: 12px; overflow: hidden;
     box-shadow: 0 18px 50px rgb(16 18 28 / .14), 0 2px 8px rgb(16 18 28 / .08);
   }
-  .bar { height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 16px; }
+  .window-controls { position: absolute; top: 9px; left: 8px; display: flex; gap: 8px; }
   .dot { width: 12px; height: 12px; border-radius: 50%; }
   .app { display: block; width: 1480px; }
 </style>
@@ -158,7 +161,7 @@ const wrapper = `<!doctype html><meta charset="utf-8"><style>
   <h1>Waffle Monitor</h1><span>live requests, response bodies, cURL, and one-click mocks</span>
 </div>
 <div class="win">
-  <div class="bar">
+  <div class="window-controls">
     <span class="dot" style="background:#ff5f57"></span>
     <span class="dot" style="background:#febc2e"></span>
     <span class="dot" style="background:#28c840"></span>
