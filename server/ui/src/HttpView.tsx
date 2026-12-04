@@ -191,7 +191,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
         <table className="grid">
           <thead>
             <tr>
-              <th style={{ width: 90 }} className="sortable" onClick={() => setSortDesc(d => !d)}>
+              <th className="sortable traffic-time-heading" onClick={() => setSortDesc(d => !d)}>
                 <span className="table-header-control"><span>Time</span><SortIcon descending={sortDesc} /></span>
               </th>
               <th style={{ width: 62 }}>Method</th>
@@ -238,6 +238,13 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   )
 }
 
+export function TrafficTime({ timestamp, latest = false }: { timestamp: number; latest?: boolean }) {
+  return <td className="mono dim">
+    {fmtTime(timestamp)}<span className="traffic-latest-dot" role={latest ? 'img' : undefined}
+      aria-label={latest ? 'Latest' : undefined} title={latest ? 'Latest' : undefined} />
+  </td>
+}
+
 // a response paused on the device, pinned above live traffic until the user resolves it
 const PausedRowItem = memo(function PausedRowItem({ hit, selected, onSelect }: {
   hit: PausedHit
@@ -248,7 +255,7 @@ const PausedRowItem = memo(function PausedRowItem({ hit, selected, onSelect }: {
   return (
     <tr className="bp-row" data-selected={selected || undefined}
       onClick={() => onSelect(selected ? null : hit.id)}>
-      <td className="mono dim">{fmtTime(hit.timestamp)}</td>
+      <TrafficTime timestamp={hit.timestamp} />
       <td className="mono method">{hit.method}</td>
       <td className="mono"><span className="bp-dot" /></td>
       <td className="url-cell" title={hit.url}>
@@ -282,7 +289,7 @@ const HttpRowItem = memo(function HttpRowItem({ row: r, query, paused, selected,
         onSelect(r.id)
         onMenu({ x: e.clientX, y: e.clientY, row: r })
       }}>
-      <td className="mono dim">{fmtTime(r.ts)}</td>
+      <TrafficTime timestamp={r.ts} latest={latest} />
       <td className="mono method"><Highlight text={r.method} query={query} /></td>
       <td className={`mono ${statusClass(r.status, r.error)}`}>
         {paused ? <span className="bp-dot" /> : statusLabel(r.status, r.error)}

@@ -4,11 +4,11 @@ import type { SocketConn, SocketMockRule, SocketRow } from './state'
 import { FilterMenu } from './FilterMenu'
 import { TrafficEmpty, type TrafficEmptyProps } from './TrafficEmpty'
 import type { TrafficFilter } from './trafficFilter'
-import { fmtTime, urlParts, jsonObjectCondition, newRuleId, socketAckMockFromEvent } from './util'
+import { urlParts, jsonObjectCondition, newRuleId, socketAckMockFromEvent } from './util'
 import { MockAction } from './MockAction'
 import { useDetailWidth, useFollowLatestRow, useListKeys, useUnreadRows } from './hooks'
 import { JsonView } from './JsonView'
-import { CopyButton, Highlight, KV, RowMenu, ScrollToBottomButton, Section, SlidersIcon, SortIcon } from './HttpView'
+import { CopyButton, Highlight, KV, RowMenu, ScrollToBottomButton, Section, SlidersIcon, SortIcon, TrafficTime } from './HttpView'
 import { decodeEngineIoFrame, displayEventName, frameLabel } from './engineio'
 
 /** socket.io lifecycle events (io.socket Socket/Manager EVENT_* constants), tinted red in the list */
@@ -128,7 +128,7 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
         <table className="grid">
           <thead>
             <tr>
-              <th style={{ width: 90 }} className="sortable" onClick={() => setSortDesc(d => !d)}>
+              <th className="sortable traffic-time-heading" onClick={() => setSortDesc(d => !d)}>
                 <span className="table-header-control"><span>Time</span><SortIcon descending={sortDesc} /></span>
               </th>
               <th style={{ width: 36 }}></th>
@@ -140,17 +140,18 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
           </thead>
           <tbody>
             {sorted.map(e => {
+              const latest = e.id === filtered[filtered.length - 1]?.id
               const f = e.transport === 'ktor-ws' ? decodeEngineIoFrame(e.payload) : null
               return (
               <tr key={e.id} data-selected={e.id === selectedId || undefined}
-                data-latest={e.id === filtered[filtered.length - 1]?.id || undefined}
+                data-latest={latest || undefined}
                 onClick={() => setSelectedId(e.id === selectedId ? null : e.id)}
                 onContextMenu={event => {
                   event.preventDefault()
                   setSelectedId(e.id)
                   setMenu({ x: event.clientX, y: event.clientY, row: e })
                 }}>
-                <td className="mono dim">{fmtTime(e.ts)}</td>
+                <TrafficTime timestamp={e.ts} latest={latest} />
                 <td className={e.direction === 'out' ? 'dir-out' : 'dir-in'}>
                   <Icon name={e.direction === 'out' ? 'arrow-up' : 'arrow-down'} label={e.direction === 'out' ? 'Outgoing' : 'Incoming'} />
                 </td>

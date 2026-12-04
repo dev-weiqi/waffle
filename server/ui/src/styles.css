@@ -404,21 +404,13 @@ table.grid td {
 }
 table.grid tbody tr { cursor: default; transition: background 0.12s; }
 table.grid tbody tr:hover { background: var(--hover); }
-table.grid tbody tr[data-selected] { background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
-
-table.grid tr[data-latest] > td:first-child { position: relative; color: var(--accent); }
-table.grid tr[data-latest] > td:first-child::after {
-  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
-  background: var(--accent); border-radius: 0 2px 2px 0;
-  animation: latest-signal 240ms cubic-bezier(.23, 1, .32, 1);
+table.grid tbody tr[data-selected] { background: var(--accent-soft); }
+.traffic-time-heading { width: 136px; }
+.traffic-latest-dot {
+  display: inline-block; width: 6px; height: 6px; margin-left: 7px;
+  vertical-align: middle; border-radius: 50%;
 }
-@keyframes latest-signal {
-  from { opacity: .25; transform: scaleY(.5); }
-  to { opacity: 1; transform: scaleY(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  table.grid tr[data-latest] > td:first-child::after { animation: none; }
-}
+tr[data-latest] .traffic-latest-dot { background: var(--accent); }
 
 mark.hl { background: var(--warn); color: var(--bg-panel); border-radius: 2px; padding: 0 1px; font-weight: 600; }
 
