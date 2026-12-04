@@ -134,6 +134,7 @@ function createWindow() {
     minWidth: 960,
     minHeight: 640,
     title: 'Waffle',
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 8, y: 9 } } : {}),
     webPreferences: {
       preload: fileURLToPath(new URL('./preload.cjs', import.meta.url)),
       contextIsolation: true,

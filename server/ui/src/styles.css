@@ -57,6 +57,12 @@ body {
 
 .app { display: flex; flex-direction: column; height: 100vh; }
 
+.mac-titlebar {
+  flex: 0 0 32px; display: flex; align-items: center; padding-left: 80px;
+  background: #30251e; color: #dfd3c6; border-bottom: 1px solid #504135;
+  font-size: 13px; font-weight: 600; user-select: none; -webkit-app-region: drag;
+}
+
 /* ---------- top bar ---------- */
 
 .topbar {

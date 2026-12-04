@@ -51,6 +51,7 @@ if (new URLSearchParams(window.location.search).has('demo-update') && !window.wa
 declare global {
   interface Window {
     waffleDesktop?: {
+      macTitleBar?: boolean
       getConfig: () => Promise<{ port?: number }>
       setPort: (port: number) => Promise<{ port: number; restartRequired: boolean }>
       checkUpdate?: () => Promise<{ supported: boolean; current?: string | null; latest?: string | null; available?: boolean; error?: string }>
@@ -454,6 +455,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {window.waffleDesktop?.macTitleBar && <div className="mac-titlebar">Waffle</div>}
       <FindBar />
       <header className="topbar">
         <div className="brand">
