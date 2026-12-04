@@ -29,7 +29,7 @@ const val DEFAULT_PORT = 9091
 const val MAX_BODY_CHARS = 1024 * 1024
 
 /** Maximum raw image bytes captured for previews; text keeps its separate limit. */
-const val MAX_IMAGE_BYTES = 10 * 1024 * 1024
+const val MAX_IMAGE_BYTES = 4 * 1024 * 1024
 
 data class CappedBody(val body: String?, val size: Long, val truncated: Boolean)
 

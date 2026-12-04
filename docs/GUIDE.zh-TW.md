@@ -54,6 +54,7 @@ xcrun simctl launch booted dev.weiqi.waffle.samplecmp.ios   # open the sample, t
 先依 [README](../README.zh-TW.md#加入-sdk) 整合 SDK。
 
 * 連不上背景服務時，SDK 每 3 秒會在背景重試一次，待傳佇列最多保留 500 則訊息，估算容量上限為 8 MiB，超過時先淘汰最舊的訊息。
+  超過 4 MiB 的圖片會略過自動預覽。
 * iOS 實機可直接透過 USB 連到背景服務，不需設定，也可用 `Waffle.start(appId = ..., host = "<Mac LAN IP>")` 透過 Wi-Fi 連線。
 * 可在執行時覆寫設定，不必重新建置。優先順序為覆寫值 ＞ `start()` 參數 ＞ 預設值。
 

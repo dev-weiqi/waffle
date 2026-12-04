@@ -1,5 +1,6 @@
 package dev.weiqi.waffle.ktor
 
+import dev.weiqi.waffle.core.CappedBody
 import dev.weiqi.waffle.core.BreakpointHitMsg
 import dev.weiqi.waffle.core.BreakpointRegistry
 import dev.weiqi.waffle.core.BreakpointResolution
@@ -20,7 +21,6 @@ import dev.weiqi.waffle.core.now
 import kotlin.coroutines.cancellation.CancellationException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.HttpClientCall
-import io.ktor.client.call.body
 import io.ktor.client.call.save
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.request.HttpRequestData
@@ -29,6 +29,9 @@ import io.ktor.client.request.ResponseAdapterAttributeKey
 import io.ktor.client.utils.EmptyContent
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.InternalAPI
+import io.ktor.utils.io.discard
+import io.ktor.utils.io.readBuffer
+import kotlinx.io.readByteArray
 import io.ktor.utils.io.readAvailable
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.Job
@@ -48,6 +51,7 @@ import io.ktor.client.plugins.api.createClientPlugin
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.request
 import io.ktor.client.request.takeFrom
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.HttpResponsePipeline
 import io.ktor.client.statement.HttpResponseContainer
@@ -368,9 +372,8 @@ val WaffleKtor = createClientPlugin("WaffleKtor") {
             proceed(request)
         } catch (e: ResponseException) {
             runCatching {
-                // reading an unsaved (streaming) error body would consume what the host may re-read
-                val responseBody = if (e.response.isSaved) runCatching { e.response.bodyAsText() }.getOrNull() else null
-                val cappedBody = capBody(responseBody)
+                val image = e.response.captureImageIfPresent()
+                val cappedBody = image ?: e.response.captureErrorText()
                 Waffle.report(
                     HttpResponseMsg(
                         id = id, status = e.response.status.value,
@@ -380,7 +383,7 @@ val WaffleKtor = createClientPlugin("WaffleKtor") {
                         bodyTruncated = cappedBody.truncated,
                         durationMs = now() - start,
                         mocked = false,
-                        error = e.toString(),
+                        error = e.toString(), bodyBase64 = image?.body != null,
                         timestamp = now(),
                         delayedMs = injectedDelayMs,
                     )
@@ -392,18 +395,14 @@ val WaffleKtor = createClientPlugin("WaffleKtor") {
                 // a validator may have rethrown a real HTTP error as a custom exception; recover the
                 // status captured in onResponse. Only a genuine transport failure leaves status null.
                 val captured = statusHolder.status
-                // same rule as the ResponseException branch: only a saved body is replayable — reading
-                // an unsaved (streaming) one would consume what the host may still re-read
-                val responseBody = statusHolder.response
-                    ?.takeIf { runCatching { it.isSaved }.getOrDefault(false) }
-                    ?.let { runCatching { it.bodyAsText() }.getOrNull() }
-                val cappedBody = capBody(responseBody)
+                val image = statusHolder.response?.captureImageIfPresent()
+                val cappedBody = image ?: statusHolder.response.captureErrorText()
                 Waffle.report(
                     HttpResponseMsg(
                         id = id, status = captured ?: 0, headers = statusHolder.headers,
                         body = cappedBody.body, bodySize = cappedBody.size, bodyTruncated = cappedBody.truncated,
                         durationMs = now() - start,
-                        mocked = false, error = if (captured == null) e.toString() else null,
+                        mocked = false, error = if (captured == null) e.toString() else null, bodyBase64 = image?.body != null,
                         timestamp = now(),
                         delayedMs = injectedDelayMs,
                     )
@@ -437,6 +436,15 @@ val WaffleKtor = createClientPlugin("WaffleKtor") {
                 )
                 return@on teeEventStream(client, call, id, durationMs)
             }
+            if (!isUpgrade && ct?.contentType.equals("image", ignoreCase = true)) {
+                val image = call.response.captureImage()
+                Waffle.report(HttpResponseMsg(
+                    id = id, status = respStatus, headers = respHeaders, body = image.body, bodySize = image.size,
+                    bodyTruncated = image.truncated, durationMs = durationMs, mocked = false, error = null,
+                    timestamp = now(), bodyBase64 = image.body != null, delayedMs = injectedDelayMs,
+                ))
+                return@on call
+            }
             // a streaming call (prepareGet().execute { ... }) is not saved by ktor's SaveBody
             // plugin; save() here would read the ENTIRE body into memory (no cap) before the app
             // sees it. Report headers only and hand the call back untouched -- unless the server
@@ -454,28 +462,6 @@ val WaffleKtor = createClientPlugin("WaffleKtor") {
                     )
                 )
                 return@on call
-            }
-            // Capture saved images within the separate preview limit; streaming stays untouched.
-            if (!isUpgrade && ct?.contentType.equals("image", ignoreCase = true)) {
-                var b64: String? = null
-                var size = 0L
-                var truncated = false
-                runCatching {
-                    resultCall = call.save()
-                    val bytes = resultCall.body<ByteArray>()
-                    size = bytes.size.toLong()
-                    if (bytes.size <= MAX_IMAGE_BYTES) b64 = encodeBase64(bytes) else truncated = true
-                }
-                Waffle.report(
-                    HttpResponseMsg(
-                        id = id, status = call.response.status.value,
-                        headers = call.response.headers.flattenEntries().toMap(),
-                        body = b64, bodySize = size, bodyTruncated = truncated,
-                        durationMs = durationMs, mocked = false, error = null,
-                        timestamp = now(), bodyBase64 = b64 != null,
-                    )
-                )
-                return@on resultCall
             }
             if (!isUpgrade && isTextual(ct)) {
                 runCatching {
@@ -557,6 +543,26 @@ internal fun waffleSseSession(
             }
             .onCompletion { runCatching { report(final = true) } }
     }
+}
+
+private suspend fun HttpResponse?.captureErrorText(): CappedBody =
+    capBody(this?.takeIf { it.isSaved }?.let { runCatching { it.bodyAsText() }.getOrNull() })
+
+private suspend fun HttpResponse.captureImageIfPresent(): CappedBody? =
+    if (runCatching { contentType()?.contentType }.getOrNull().equals("image", ignoreCase = true)) captureImage() else null
+
+@OptIn(InternalAPI::class)
+private suspend fun HttpResponse.captureImage(): CappedBody {
+    val size = runCatching { contentLength() }.getOrNull() ?: 0L
+    val metadata = CappedBody(null, size, size > MAX_IMAGE_BYTES)
+    if (metadata.truncated || !isSaved) return metadata
+    // Only saved bodies are replayable. Bound our own copy even without Content-Length.
+    return runCatching {
+        val channel = rawContent
+        val bytes = channel.readBuffer(MAX_IMAGE_BYTES + 1L).readByteArray()
+        if (bytes.size > MAX_IMAGE_BYTES) CappedBody(null, bytes.size + channel.discard(), true)
+        else CappedBody(encodeBase64(bytes), bytes.size.toLong(), false)
+    }.getOrDefault(metadata)
 }
 
 @OptIn(ExperimentalEncodingApi::class)

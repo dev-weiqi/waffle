@@ -17,6 +17,8 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.sse.SSEClientException
 import io.ktor.client.plugins.sse.sse
+import io.ktor.client.request.get
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.post
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.request
@@ -25,6 +27,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.content.TextContent
 import io.ktor.client.statement.HttpResponse
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import java.net.InetSocketAddress
 import java.util.concurrent.CountDownLatch
@@ -505,6 +508,38 @@ class WaffleKtorRealEngineTest {
         assertNull(r.body, "over the streaming cap: stays streamed, not buffered")
         assertEquals(big.length, seenByApp?.length, "the app must get the whole body")
         client.close(); http.stop(0)
+    }
+
+    @Test
+    fun oversized_image_keeps_the_full_host_response(): Unit = runBlocking {
+        val bytes = ByteArray(dev.weiqi.waffle.core.MAX_IMAGE_BYTES + 32768) { it.toByte() }
+        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        http.createContext("/image") { exchange ->
+            exchange.responseHeaders.add("content-type", "image/png")
+            exchange.sendResponseHeaders(200, if (exchange.requestURI.query == "chunked") 0 else bytes.size.toLong())
+            exchange.responseBody.use { it.write(bytes) }
+        }
+        http.start()
+        server = http
+        val url = "http://127.0.0.1:${http.address.port}/image"
+        val reports = mutableListOf<DeviceMessage>()
+        setReportSink { reports += it }
+        for (engine in listOf(CIO, OkHttp)) {
+            val client = HttpClient(engine) { install(WaffleKtor) }
+            try {
+                for (query in listOf("length", "chunked")) {
+                    assertTrue(bytes.contentEquals(client.get("$url?$query").bodyAsBytes()))
+                    val image = report(reports)
+                    assertNull(image.body)
+                    assertTrue(image.bodyTruncated)
+                    assertEquals(bytes.size.toLong(), image.bodySize)
+                    reports.clear()
+                }
+                client.prepareGet(url).execute { assertTrue(bytes.contentEquals(it.bodyAsBytes())) }
+                assertTrue(report(reports).bodyTruncated)
+                reports.clear()
+            } finally { client.close() }
+        }
     }
 
     private fun setReportSink(sink: ((DeviceMessage) -> Unit)?) {
