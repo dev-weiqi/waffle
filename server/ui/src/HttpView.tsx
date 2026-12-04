@@ -459,9 +459,12 @@ export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoi
               : isSse(row) ? <pre className="body-pre"><Highlight text={row.respBody} query={query} /></pre>
                 : <JsonView text={row.respBody} query={query}
                     view={responseIsJson ? responseView : undefined} expandAll={responseExpandAll} />)
-          : <div className="dim pad">
+          : row.respTruncated && Object.entries(row.respHeaders ?? {}).some(([k, v]) =>
+              k.toLowerCase() === 'content-type' && /^image\//i.test(v.trim()))
+            ? <SkippedImage row={row} />
+            : <div className="dim pad">
               {row.status === undefined ? 'Waiting for response…'
-                : row.respTruncated ? 'Response body exceeds the SDK capture limit. Image previews require an SDK with a large enough image limit.'
+                : row.respTruncated ? 'Response body exceeds the SDK capture limit.'
                 : isSse(row) ? 'SSE stream — events appear here as the app reads them'
                 : '(empty or binary)'}
             </div>}
@@ -523,6 +526,29 @@ function PausedDetail({ hit, onResolve, onClose }: {
       </div>
     </aside>
   )
+}
+
+function SkippedImage({ row }: { row: HttpRow }) {
+  const [state, setState] = useState<'idle' | 'loading' | 'loaded' | 'failed'>('idle')
+  const [copied, setCopied] = useState(false)
+  const canLoad = row.method === 'GET' && /^https?:\/\//i.test(row.url) && URL.canParse(row.url)
+  return <div className="image-preview pad">
+    <strong>{state === 'loaded' ? 'Image preview' : 'Image too large to preview'}</strong>
+    <div className="dim" role="status">
+      {state === 'loaded' ? 'Loaded from the original URL.'
+        : state === 'failed' ? 'Could not load the image. The URL may have expired or require sign-in.'
+        : state === 'loading' ? 'Loading image…'
+        : row.respSize ? `${fmtSize(row.respSize)} exceeds the image preview limit.` : 'Image exceeds the preview limit.'}
+    </div>
+    {(state === 'loading' || state === 'loaded') && <img className="body-image" alt="Image from original URL"
+      referrerPolicy="no-referrer" src={row.url} onLoad={() => setState('loaded')} onError={() => setState('failed')} />}
+    <div>
+      {canLoad && state !== 'loaded' && <button disabled={state === 'loading'} onClick={() => setState('loading')}>
+        {state === 'failed' ? 'Retry' : 'Load image'}
+      </button>}{' '}
+      <button onClick={() => { copyText(row.url); setCopied(true) }}>{copied ? 'Copied' : 'Copy URL'}</button>
+    </div>
+  </div>
 }
 
 function ImagePreview({ contentType, base64 }: { contentType: string; base64: string }) {

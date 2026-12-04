@@ -55,7 +55,7 @@ Start with the [SDK integration steps](../README.md#add-the-sdk). Connection beh
 
 - The SDK reconnects every 3 s, retries silently while the daemon is down and buffers up
   to 500 pending messages within an estimated 8 MiB. Older messages are evicted first.
-  Images over 4 MiB skip automatic preview.
+  Images over 4 MiB skip automatic preview. For a GET request, **Load image** fetches the original URL from the desktop.
 - A real iOS device reaches the daemon over USB with no setup, or over Wi-Fi with
   `Waffle.start(appId = ..., host = "<Mac LAN IP>")`.
 - Runtime overrides (override > `start()` args > defaults), no rebuild needed:
