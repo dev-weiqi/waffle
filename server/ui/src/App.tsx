@@ -400,15 +400,22 @@ export default function App() {
     if (!selected?.connected) setDeviceId(connected[0].deviceId)
   }, [deviceId, devices])
 
-  const deleteDevices = async () => {
-    if (!selectedDevice) return
-    const kind = selectedDevice.connected ? 'connected device' : 'offline device'
-    if (!await confirm(`Delete ${kind} "${selectedDevice.deviceName}" with all its traffic and mocks?`, 'Delete')) return
+  const deleteDevices = async (scope: 'selected' | 'offline') => {
+    let remove: () => Promise<Response>
+    if (scope === 'offline') {
+      if (!await confirm('Clear all offline devices, including their traffic and device-specific mocks?', 'Clear all')) return
+      remove = api.deleteOfflineDevices
+    } else {
+      if (!selectedDevice) return
+      const kind = selectedDevice.connected ? 'connected device' : 'offline device'
+      if (!await confirm(`Delete ${kind} "${selectedDevice.deviceName}" with all its traffic and mocks?`, 'Delete')) return
+      remove = () => api.deleteDevice(selectedDevice.deviceId)
+    }
 
     setDeletingDevices(true)
     setDeviceNotice(null)
     try {
-      const res = await api.deleteDevice(selectedDevice.deviceId)
+      const res = await remove()
       if (!res.ok) {
         setDeviceNotice(`Delete failed: ${await readApiError(res)}`)
         return

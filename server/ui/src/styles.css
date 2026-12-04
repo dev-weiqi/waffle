@@ -215,6 +215,7 @@ button.danger:hover { color: var(--err); border-color: color-mix(in srgb, var(--
 .device-picker-check { color: var(--accent); opacity: 0; }
 .device-picker-option[aria-pressed="true"] .device-picker-check { opacity: 1; }
 .device-picker-section {
+  display: flex; align-items: center; justify-content: space-between;
   margin: 6px 2px 2px;
   padding: 8px 6px 3px;
   color: var(--text-dim); font-size: 11px; font-weight: 650;

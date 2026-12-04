@@ -7,7 +7,7 @@ interface DevicePickerProps {
   value: string
   deleting: boolean
   onChange: (deviceId: string) => void
-  onDelete: () => Promise<void>
+  onDelete: (scope: 'selected' | 'offline') => Promise<void>
 }
 
 export function DevicePicker({ devices, value, deleting, onChange, onDelete }: DevicePickerProps) {
@@ -45,10 +45,10 @@ export function DevicePicker({ devices, value, deleting, onChange, onDelete }: D
     if (device.connected) setOpen(false)
   }
 
-  const requestDelete = async () => {
+  const requestDelete = async (scope: 'selected' | 'offline') => {
     setConfirmingDelete(true)
     try {
-      await onDelete()
+      await onDelete(scope)
     } finally {
       setConfirmingDelete(false)
     }
@@ -99,7 +99,13 @@ export function DevicePicker({ devices, value, deleting, onChange, onDelete }: D
             {connected.map(renderDevice)}
             {offline.length > 0 && (
               <>
-                <div className="device-picker-section">Recent devices</div>
+                <div className="device-picker-section">
+                  <span>Recent devices</span>
+                  <button type="button" className="ghost" aria-label="Clear all recent devices"
+                    disabled={deleting || confirmingDelete} onClick={() => void requestDelete('offline')}>
+                    Clear all
+                  </button>
+                </div>
                 {offline.map(renderDevice)}
               </>
             )}
@@ -110,7 +116,7 @@ export function DevicePicker({ devices, value, deleting, onChange, onDelete }: D
                 type="button"
                 className="device-picker-delete"
                 disabled={deleting || confirmingDelete}
-                onClick={() => void requestDelete()}
+                onClick={() => void requestDelete('selected')}
               >
                 <Icon name="trash" />
                 <span>
