@@ -561,7 +561,7 @@ function MockList({ rows, selectedId, onSelect, onToggle, onToggleAll, onAdd, ad
         )}
         <span className="spacer" />
         {onPlaceholders && (
-          <button className="pill-btn" data-on={placeholdersOn || undefined} onClick={onPlaceholders}>Placeholders</button>
+          <button className="pill-btn placeholder-toggle" aria-expanded={placeholdersOn} onClick={onPlaceholders}>Placeholders</button>
         )}
       </div>
       <div className="mocks-list-scroll" ref={listRef}>

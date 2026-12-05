@@ -1027,6 +1027,7 @@ button.add { margin-top: 2px; }
 .rule-tabs button { border: none; background: transparent; color: var(--text-dim); padding: 3px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; }
 .rule-tabs button[data-active] { background: var(--bg-alt); color: var(--text); font-weight: 600; }
 .pill-btn { background: var(--bg-alt); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 3px 10px; font-size: 13px; cursor: pointer; }
+.pill-btn.placeholder-toggle { background: transparent; }
 .pill-btn:hover { border-color: var(--accent); }
 
 /* JSON tree viewer */
