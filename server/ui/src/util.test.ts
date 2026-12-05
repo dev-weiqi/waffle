@@ -240,7 +240,7 @@ for (const text of ['[]', '[{}]', '[1,{"page":1}]', JSON.stringify([JSON.stringi
 }
 const event = { id: 'ack-1', deviceId: 'device', connectionId: 'conn', ts: 1, transport: 'socketio',
   direction: 'out' as const, event: 'items', payload: '[{"page":1,"tags":["a"]},{"ignored":2}]',
-  ackPayload: '[{"items":[]}]', mocked: false }
+  payloadSize: 39, ackPayload: '[{"items":[]}]', mocked: false }
 assertEqual(socketAckMockFromEvent(event).payloadMatch, undefined, 'ack default matches event only')
 const ack = socketAckMockFromEvent(event, true)
 assertEqual(ack.payloadMatch, JSON.stringify({ page: 1, tags: ['a'] }, null, 2), 'ack condition uses only the first argument')

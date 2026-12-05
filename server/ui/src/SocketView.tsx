@@ -4,11 +4,11 @@ import type { SocketConn, SocketMockRule, SocketRow } from './state'
 import { FilterMenu } from './FilterMenu'
 import { TrafficEmpty, type TrafficEmptyProps } from './TrafficEmpty'
 import { addOrEnableValue, type TrafficFilter } from './trafficFilter'
-import { urlParts, jsonObjectCondition, newRuleId, socketAckMockFromEvent } from './util'
+import { fmtSize, urlParts, jsonObjectCondition, newRuleId, socketAckMockFromEvent } from './util'
 import { MockAction } from './MockAction'
 import { useDetailWidth, useFollowLatestRow, useListKeys, useUnreadRows } from './hooks'
 import { JsonView } from './JsonView'
-import { CopyButton, Highlight, KV, RowMenu, ScrollToBottomButton, Section, SlidersIcon, SortIcon, TrafficTime } from './HttpView'
+import { CopyButton, Highlight, KV, RowMenu, ScrollToBottomButton, Section, SlidersIcon, SortIcon, TrafficColumns, TrafficTime, TrafficVerb } from './HttpView'
 import { decodeEngineIoFrame, displayEventName, frameLabel } from './engineio'
 
 /** socket.io lifecycle events (io.socket Socket/Manager EVENT_* constants), tinted red in the list */
@@ -17,6 +17,10 @@ const SYS_EVENTS = new Set([
   'reconnect', 'reconnect_error', 'reconnect_failed', 'reconnect_attempt', 'reconnecting',
   'ping', 'pong',
 ])
+
+export function AckLabel({ mocked }: { mocked?: boolean }) {
+  return <span className="ack-label" title={mocked ? 'Mock acknowledgment received' : 'Acknowledgment received'}>Ack</span>
+}
 
 export function SocketView({ active, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, events, allRows, unreadScope, onUnreadChange, query, conns, connUrls, deviceId, eventFilter, onEventFilterChange, onMockAck, onPushPrefill, onClear }: {
   active: boolean
@@ -126,23 +130,23 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
             setShowScrollToBottom(distance > 1)
           }}
         >
-        <table className="grid">
+        <table className="grid socket-grid">
+          <TrafficColumns />
           <thead>
             <tr>
               <th className="sortable traffic-time-heading" onClick={() => setSortDesc(d => !d)}>
                 <span className="table-header-control"><span>Time</span><SortIcon descending={sortDesc} /></span>
               </th>
-              <th style={{ width: 36 }}></th>
-              <th style={{ width: 160 }}><FilterMenu title="Event" pinnedValues={['ping', 'pong']} filter={eventFilter} onChange={onEventFilterChange} placeholder="Event name…"
+              <th className="method-cell">Direction</th>
+              <th colSpan={3}><FilterMenu title="Event" pinnedValues={['ping', 'pong']} filter={eventFilter} onChange={onEventFilterChange} placeholder="Event name…"
                 selectionValue={selected ? displayEventName(selected.transport, selected.event, selected.payload, selected.label) : null} /></th>
-              <th>Connection</th>
-              <th style={{ width: 80 }}>Ack</th>
+              <th className="num" title="Captured payload size in UTF-8 bytes">Size</th>
             </tr>
           </thead>
           <tbody>
             {sorted.map(e => {
+              const eventName = displayEventName(e.transport, e.event, e.payload, e.label)
               const latest = e.id === filtered[filtered.length - 1]?.id
-              const f = e.transport === 'ktor-ws' ? decodeEngineIoFrame(e.payload) : null
               return (
               <tr key={e.id} data-selected={e.id === selectedId || undefined}
                 data-latest={latest || undefined}
@@ -153,17 +157,15 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
                   setMenu({ x: event.clientX, y: event.clientY, row: e })
                 }}>
                 <TrafficTime timestamp={e.ts} latest={latest} />
-                <td className={e.direction === 'out' ? 'dir-out' : 'dir-in'}>
-                  <Icon name={e.direction === 'out' ? 'arrow-up' : 'arrow-down'} label={e.direction === 'out' ? 'Outgoing' : 'Incoming'} />
+                <td className="method-cell"><TrafficVerb value={e.direction === 'in' ? 'IN' : 'OUT'} socket /></td>
+                <td colSpan={3} className={e.transport === 'socketio' && SYS_EVENTS.has(e.event) ? 'mono sys-event' : 'mono'}>
+                  <div className="traffic-activity">
+                    <span className="traffic-name" title={eventName}><Highlight text={eventName} query={query} /></span>
+                    {e.ackPayload !== undefined && <AckLabel mocked={e.ackMocked} />}
+                    {e.mocked && <span className="badge mock">MOCK</span>}
+                  </div>
                 </td>
-                <td className={e.transport === 'socketio' && SYS_EVENTS.has(e.event) ? 'mono sys-event' : 'mono'}>
-                  {e.mocked && <span className="badge mock">MOCK</span>}
-                  <Highlight text={displayEventName(e.transport, e.event, e.payload, e.label)} query={query} />
-                </td>
-                <td className="mono dim ellipsis"><Highlight text={connUrls[e.connectionId] || e.connectionId.slice(0, 8)} query={query} /></td>
-                <td className="mono dim">
-                  {e.ackPayload !== undefined && <>{e.ackMocked && 'mock '}<Icon name="check" label="Acknowledged" /></>}
-                </td>
+                <td className="mono num dim">{fmtSize(e.payloadSize)}</td>
               </tr>
               )
             })}

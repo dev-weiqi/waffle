@@ -189,10 +189,11 @@ s = dispatch(s, {
     direction: 'in',
     event: 'message',
     label: 'chat',
-    payload: '[{"type":"chat"}]',
+    payload: '["聊天"]',
     mocked: false,
   },
 })
+assertEqual(s.socketEvents[1].payloadSize, 10, 'socket size counts captured UTF-8 bytes')
 assertEqual(s.socketEvents[1].event, 'message', 'socket-event keeps wire event name')
 assertEqual(s.socketEvents[1].label, 'chat', 'socket-event carries display tag')
 

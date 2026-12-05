@@ -188,17 +188,18 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
             setShowScrollToBottom(distance > 1)
           }}
         >
-        <table className="grid">
+        <table className="grid http-grid">
+          <TrafficColumns />
           <thead>
             <tr>
               <th className="sortable traffic-time-heading" onClick={() => setSortDesc(d => !d)}>
                 <span className="table-header-control"><span>Time</span><SortIcon descending={sortDesc} /></span>
               </th>
-              <th style={{ width: 62 }}>Method</th>
-              <th style={{ width: 72 }}>Status</th>
+              <th className="method-cell">Method</th>
               <th><FilterMenu title="URL" filter={urlFilter} onChange={onUrlFilterChange} placeholder="URL…" selectionValue={selected?.url.replace(/^https?:\/\//i, '') ?? null} /></th>
-              <th style={{ width: 66 }} className="num">Size</th>
-              <th style={{ width: 70 }} className="num">Time</th>
+              <th>Status</th>
+              <th className="num">Duration</th>
+              <th className="num">Size</th>
             </tr>
           </thead>
           <tbody>
@@ -238,6 +239,25 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   )
 }
 
+export function TrafficColumns() {
+  return <colgroup><col style={{ width: 136 }} /><col style={{ width: 80 }} /><col />
+    <col style={{ width: 64 }} /><col style={{ width: 80 }} /><col style={{ width: 72 }} /></colgroup>
+}
+
+export function TrafficVerb({ value, socket = false, query = '' }: { value: string; socket?: boolean; query?: string }) {
+  const incoming = value === 'IN'
+  const direction = incoming ? 'Incoming' : 'Outgoing'
+  return <span className="traffic-verb" data-verb={value.toUpperCase()} title={socket ? direction : value}>
+    {socket && <Icon name={incoming ? 'arrow-down-to-line' : 'arrow-up-from-line'} strokeWidth={1.6} size={14} className={incoming ? 'dir-in' : 'dir-out'} label={direction} />}
+    <span className="verb-text"><Highlight text={value} query={query} /></span>
+  </span>
+}
+
+export function HttpStatus({ status, error }: { status?: number; error?: string | null }) {
+  const tone = statusClass(status, status ? undefined : error)
+  return <span className={`traffic-result mono ${tone}`}>{statusLabel(status, error)}</span>
+}
+
 export function TrafficTime({ timestamp, latest = false }: { timestamp: number; latest?: boolean }) {
   return <td className="mono dim">
     {fmtTime(timestamp)}<span className="traffic-latest-dot" role={latest ? 'img' : undefined}
@@ -256,15 +276,15 @@ const PausedRowItem = memo(function PausedRowItem({ hit, selected, onSelect }: {
     <tr className="bp-row" data-selected={selected || undefined}
       onClick={() => onSelect(selected ? null : hit.id)}>
       <TrafficTime timestamp={hit.timestamp} />
-      <td className="mono method">{hit.method}</td>
-      <td className="mono"><span className="bp-dot" /></td>
+      <td className="method-cell"><TrafficVerb value={hit.method} /></td>
       <td className="url-cell" title={hit.url}>
         <span className="badge bp-paused">PAUSED</span>
         <span className="dim">{domain}</span>
-        <span>{path}</span>
+        <span className="traffic-name">{path}</span>
       </td>
-      <td className="mono num dim" />
+      <td className="mono"><span className="bp-dot" /></td>
       <td className="mono num dim">…</td>
+      <td className="mono num dim" />
     </tr>
   )
 })
@@ -290,19 +310,19 @@ const HttpRowItem = memo(function HttpRowItem({ row: r, query, paused, selected,
         onMenu({ x: e.clientX, y: e.clientY, row: r })
       }}>
       <TrafficTime timestamp={r.ts} latest={latest} />
-      <td className="mono method"><Highlight text={r.method} query={query} /></td>
-      <td className={`mono ${statusClass(r.status, r.error)}`}>
-        {paused ? <span className="bp-dot" /> : statusLabel(r.status, r.error)}
-      </td>
+      <td className="method-cell"><TrafficVerb value={r.method} query={query} /></td>
       <td className="url-cell" title={r.url}>
         {paused && <span className="badge bp-paused">PAUSED</span>}
         {r.mocked && <span className="badge mock">MOCK</span>}
         {!r.mocked && (r.delayedMs ?? 0) > 0 && <span className="badge delay">DELAY</span>}
         <span className="dim"><Highlight text={domain} query={query} /></span>
-        <span><Highlight text={path} query={query} /></span>
+        <span className="traffic-name"><Highlight text={path} query={query} /></span>
       </td>
-      <td className="mono num dim">{fmtSize(r.respSize)}</td>
+      <td>
+        {paused ? <span className="bp-dot" /> : <HttpStatus status={r.status} error={r.error} />}
+      </td>
       <td className="mono num dim">{fmtDuration(r.durationMs)}</td>
+      <td className="mono num dim">{fmtSize(r.respSize)}</td>
     </tr>
   )
 })

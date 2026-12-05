@@ -148,6 +148,7 @@ export interface SocketRow {
   /** app-provided display tag, rendered as `event(label)`; `event` stays the real wire name */
   label?: string
   payload: string
+  payloadSize: number
   mocked: boolean
   ackPayload?: string | null
   ackMocked?: boolean
@@ -251,7 +252,7 @@ function applyDeviceMessage(state: State, deviceId: string, m: Msg): State {
         id: m.id, connectionId: m.connectionId, deviceId, ts: m.timestamp,
         transport: m.transport, direction: m.direction, event: m.event,
         label: m.label ?? undefined,
-        payload: m.payload, mocked: m.mocked,
+        payload: m.payload, payloadSize: new TextEncoder().encode(m.payload).byteLength, mocked: m.mocked,
       }
       return { ...state, socketEvents: appendCapped(state.socketEvents, row) }
     }
