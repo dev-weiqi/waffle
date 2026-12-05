@@ -450,12 +450,12 @@ export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoi
             <button data-active={responseView === 'raw' || undefined} onClick={() => setResponseView('raw')}>Raw</button>
             <button data-active={responseView === 'tree' || undefined} onClick={() => setResponseView('tree')}>Tree</button>
           </span>
-          {responseView === 'tree' && <button className="jn-expand-all"
+          {responseView === 'tree' && <button className="ghost body-action"
             title={responseExpandAll === true ? 'Collapse all' : 'Expand all'}
             aria-label={responseExpandAll === true ? 'Collapse all' : 'Expand all'}
             onClick={() => setResponseExpandAll(open => open === true ? false : true)}>
             <Icon name={responseExpandAll === true ? 'collapse-all' : 'expand-all'} />
-            <span className="jn-expand-label">{responseExpandAll === true ? 'Collapse all' : 'Expand all'}</span>
+            <span>{responseExpandAll === true ? 'Collapse all' : 'Expand all'}</span>
           </button>}
         </span>}
         <CopyButton text={row.respBody} />
@@ -712,14 +712,15 @@ export function CopyButton({ text }: { text: string }) {
   const [copied, setCopied] = useState(false)
   return (
     <button
-      className="ghost copy-btn"
+      className="ghost body-action"
       onClick={() => {
         copyText(prettyIfJson(text))
         setCopied(true)
         setTimeout(() => setCopied(false), 1200)
       }}
     >
-      {copied ? <>Copied <Icon name="check" /></> : 'Copy'}
+      <Icon name={copied ? 'check' : 'copy'} />
+      {copied ? 'Copied' : 'Copy'}
     </button>
   )
 }
