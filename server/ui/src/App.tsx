@@ -95,6 +95,7 @@ function useDeviceFilter(name: string, deviceId: string) {
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const confirm = useConfirm()
+  const daemonStatus = state.wsConnected ? 'Connected to Waffle daemon' : 'Disconnected from Waffle daemon'
   const [tab, setTab] = useState<Tab>(() => {
     const saved = localStorage.getItem('waffle-tab')
     return saved === 'all' || saved === 'socket' ? saved : 'http'
@@ -528,11 +529,12 @@ export default function App() {
       <FindBar />
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">
+          <span className="brand-mark" role="img" aria-label={daemonStatus} title={daemonStatus}>
             <img src="/waffle.svg" alt="" />
             <span className="brand-status" data-on={state.wsConnected || undefined} />
           </span>
-          {state.dev ? 'Waffle Dev' : 'Waffle'}
+          <span className="brand-name">Waffle</span>
+          {state.dev && <span className="brand-dev">Dev</span>}
         </div>
 
         <DevicePicker
