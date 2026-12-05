@@ -60,10 +60,10 @@ export function AllTrafficView({ http, socket, connections, workspace, toolbar, 
     if (row) onOpen({ kind: row.kind, id: row.rowId })
     else onClose()
   }, true)
-  return <div className="list-pane" aria-label="Traffic timeline">
+  return <div className="list-pane" aria-label="All traffic">
     <div className="panel-toolbar all-tools">{toolbar}</div>
     <div className="list-scroll" ref={list}>
-      <table className="grid all-grid" aria-label="Traffic timeline"><TrafficColumns /><thead><tr>
+      <table className="grid all-grid" aria-label="All traffic"><TrafficColumns /><thead><tr>
         <th className="traffic-time-heading"><button className="ghost table-header-control" onClick={() => setDescending(!descending)}>
           Time <SortIcon descending={descending} /></button></th>
         <th>{eventFilter}</th><th>{urlFilter}</th><th>Status</th><th className="num">Duration</th><th className="num">Size</th>

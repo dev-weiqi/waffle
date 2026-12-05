@@ -516,7 +516,7 @@ export default function App() {
       socket={{ label: 'Socket event', filter: socketFilter, onChange: setSocketFilter, pinnedValues: ['ping', 'pong'], placeholder: 'Event name…',
         selectionValue: selectedSocket && displayEventName(selectedSocket.transport, selectedSocket.event, selectedSocket.payload, selectedSocket.label) }} />}
     toolbar={<>
-      <span className="dim">Timeline</span><span className="spacer" />
+      <span className="dim">All</span><span className="spacer" />
       <MocksButton label="HTTP Mocks" enabled={selectedMocks.http.filter(r => r.enabled).length} total={selectedMocks.http.length} onOpen={selectedDevice ? () => setMocksOpen('http') : undefined} shortcut={workspace === 'http'} />
       <MocksButton label="Socket Mocks" enabled={selectedMocks.socket.filter(r => r.enabled).length} total={selectedMocks.socket.length} onOpen={selectedDevice ? () => setMocksOpen('socket') : undefined} shortcut={workspace === 'socket'} />
       <button className="clear-btn" disabled={!combinedIds.length && !state.pausedHits.length} onClick={() => void api.clearEntries()}>Clear All</button>
@@ -568,9 +568,9 @@ export default function App() {
             {tab !== 'socket' && socketUnread > 0 && <span className="tab-unread" aria-hidden="true">{socketUnread > 99 ? '99+' : socketUnread}</span>}
           </button>
           <button data-active={tab === 'all' || undefined} onClick={() => setTab('all')}
-            aria-label={`Timeline, ${visibleIds.length} entries${timelineUnread ? `, ${timelineUnread} new` : ''}`}
+            aria-label={`All, ${visibleIds.length} entries${timelineUnread ? `, ${timelineUnread} new` : ''}`}
             title={timelineUnread ? `${timelineUnread} new entries since last viewed` : undefined}>
-            <Icon name="timeline" className="section-icon" /> Timeline <span className="count">{visibleIds.length}</span>
+            <Icon name="timeline" className="section-icon" /> All <span className="count">{visibleIds.length}</span>
             {timelineUnread > 0 && <span className="tab-unread" aria-hidden="true">{timelineUnread > 99 ? '99+' : timelineUnread}</span>}
           </button>
         </nav>
