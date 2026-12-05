@@ -3,9 +3,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { addFilterValue, addOrEnableValue, filterActive, setAllEnabled, type TrafficFilter } from './trafficFilter'
 
 /** Funnel button for a column header; opens a popover managing that column's noise filter. */
-export function FilterMenu({ filter, onChange, placeholder, selectionValue }: {
+export function FilterMenu({ filter, onChange, placeholder, selectionValue, pinnedValues = [] }: {
   filter: TrafficFilter
   onChange: (filter: TrafficFilter) => void
+  pinnedValues?: string[]
   placeholder: string
   /** the value of the currently selected row, fed to "From selection" */
   selectionValue?: string | null
@@ -17,6 +18,10 @@ export function FilterMenu({ filter, onChange, placeholder, selectionValue }: {
   const rootRef = useRef<HTMLSpanElement>(null)
   const popRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const pinned = pinnedValues.map(value => filter.items.find(item => item.value.toLowerCase() === value)
+    ?? { value, enabled: false })
+  const items = [...pinned, ...filter.items.filter(item => !pinnedValues.includes(item.value.toLowerCase()))]
 
   const updatePosition = () => {
     if (!rootRef.current) return
@@ -72,21 +77,21 @@ export function FilterMenu({ filter, onChange, placeholder, selectionValue }: {
               <code>*</code> is a wildcard for zero or more characters.
             </p>
           </div>
-          {filter.items.length === 0 && <div className="hint">No filter values yet</div>}
-          {filter.items.map((item, index) => (
+          {items.length === 0 && <div className="hint">No filter values yet</div>}
+          {items.map((item, index) => (
             <div key={item.value} className="filter-item">
               <label className="toggle">
                 <input type="checkbox" checked={item.enabled}
                   onChange={e => onChange({
                     ...filter,
-                    items: filter.items.map((it, i) => i === index ? { ...it, enabled: e.target.checked } : it),
+                    items: items.map((it, i) => i === index ? { ...it, enabled: e.target.checked } : it),
                   })} />
               </label>
               <span className="mono filter-value">{item.value}</span>
-              <button className="filter-round filter-remove" title="Remove"
-                onClick={() => onChange({ ...filter, items: filter.items.filter((_, i) => i !== index) })}>
+              {index >= pinned.length && <button className="filter-round filter-remove" title="Remove"
+                onClick={() => onChange({ ...filter, items: filter.items.filter(it => it.value !== item.value) })}>
                 <Icon name="minus-circle" size={16} />
-              </button>
+              </button>}
             </div>
           ))}
           <div className="filter-mode" role="group" aria-label="Filter mode">
@@ -108,10 +113,10 @@ export function FilterMenu({ filter, onChange, placeholder, selectionValue }: {
               From selection
             </button>
             <span className="spacer" />
-            <button className="filter-link" disabled={filter.items.length === 0}
-              title="Enable every value" onClick={() => onChange(setAllEnabled(filter, true))}>All</button>
-            <button className="filter-link" disabled={filter.items.length === 0}
-              title="Disable every value" onClick={() => onChange(setAllEnabled(filter, false))}>None</button>
+            <button className="filter-link" disabled={items.length === 0}
+              title="Enable every value" onClick={() => onChange(setAllEnabled({ ...filter, items }, true))}>All</button>
+            <button className="filter-link" disabled={items.length === 0}
+              title="Disable every value" onClick={() => onChange(setAllEnabled({ ...filter, items }, false))}>None</button>
           </div>
         </div>
       )}
