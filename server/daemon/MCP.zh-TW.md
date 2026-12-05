@@ -215,6 +215,8 @@ Query、body、payload 條件分別需要 SDK 的 `http-query-mocks`、`http-bod
 
 `get_run_status({runId, waitMs?})` 回傳 `supported`、`connected`、`ready`、`revision`、`acknowledged`、`omittedRuleIds`，以及近期命中本次規則的紀錄（`hits`）。
 
+SDK 有回報時，每筆命中會附上 `entryId`，也就是選中規則的請求或 Socket 事件 ID，可傳給 `get_entry` 查詢。命中未附 ID 時，請改用 `list_traffic` 查詢該筆流量。
+
 `waitMs` 可設為 0 至 30000 毫秒，只用來等裝置就緒。裝置離線或不支援時會提早返回。
 
 若要確認操作是否命中規則，請在操作 App 後再查一次。
@@ -291,7 +293,7 @@ MCP 等待期間，App 仍可正常發出網路請求。
 
 ## 等待命中與匯出驗證摘要
 
-`wait_for_hits({runId, ruleIds, minHits?, timeoutMs?, sinceTimestamp?, stepIndex?})` 只接受本次驗證建立的規則。裝置確認收到目前的規則，且每條指定規則都累積至少 `minHits` 次命中（預設 1 次），才算符合條件。
+`wait_for_hits({runId, ruleIds, minHits?, timeoutMs?, sinceTimestamp?, stepIndex?, includeEntries?})` 只接受本次驗證建立的規則。裝置確認收到目前的規則，且每條指定規則都累積至少 `minHits` 次命中（預設 1 次），才算符合條件。
 
 * 預設從本次驗證開始計數。若需限定特定操作之後的命中紀錄，請在操作前取得時間戳記，並傳入 `sinceTimestamp`。符合規則的背景請求也會計入。
 * `stepIndex` 可限定序列中的某一步，第一步為 0。
@@ -299,11 +301,21 @@ MCP 等待期間，App 仍可正常發出網路請求。
 
 結果包含 `matched`、`reason`、每條規則的 `observedHits`、首次與最後命中的時間，以及紀錄是否完整。`reason` 可能是 `matched`、`timeout`、`ended`、`disconnected` 或 `unsupported`。
 
+每條規則另外列出 `entryIds`，也就是計入命中的請求或 Socket 事件 ID。將 ID 傳給 `get_entry` 即可讀取該筆流量。未附 ID 的命中仍會計入 `observedHits`，但不會出現在清單中，請改用 `list_traffic` 查詢該筆流量。
+
+將 `includeEntries` 設為 `true`，結果會多出 `entries`，內容是每條規則最近五筆流量的遮罩後訊息，格式為 `{entryId, ruleId, complete, messages}`。
+
+此時符合條件後，只要清單中還有 HTTP 請求尚未收到回應，工具就會繼續等待，直到逾時為止。等待期間若逾時、裝置離線或驗證結束，結果仍是 `matched`，尚未收到回應的流量會標示 `complete: false`。`complete` 表示 SDK 已擷取回應，不代表 App 已處理回應。
+
+流量已不在紀錄中時（例如執行過 `clear_traffic`），`messages` 為空且 `complete` 為 `false`，工具不會等待這筆流量。
+
+Socket 事件在擷取後即視為完成。模擬的 ack、回覆訊息或推送事件會以另一個 ID 記錄，不包含在這筆流量中，請用 `list_traffic` 查詢。
+
 若規則不存在或不屬於本次驗證，工具會回傳錯誤。查詢不會修改規則或流量。
 
 要保存結果，請在背景服務關閉前呼叫 `export_run_summary({runId})`。工具回傳 `{summary, markdown}`，由呼叫端自行存成 JSON 或 Markdown 檔。
 
-摘要包含本次規則的 ID、同步與連線狀態，以及仍保留的命中次數與時間，不含規則的 body、headers 或流量內容。
+摘要包含本次規則的 ID、同步與連線狀態，以及仍保留的命中次數、時間與流量 ID，不含規則的 body、headers 或流量內容。
 
 驗證結束後，`ready` 表示 SDK 已確認清除規則。
 
@@ -311,11 +323,11 @@ MCP 等待期間，App 仍可正常發出網路請求。
 
 紀錄不完整時，命中次數為 0 並不能排除先前曾命中的可能。即使命中，也要另外確認回應是否完成、App 是否讀到 SSE 事件，以及畫面是否正確。
 
-這兩個工具只需要 SDK 既有的 `mock-observability` 支援。
+命中次數只需要 SDK 既有的 `mock-observability` 支援。流量 ID 另外需要 SDK 在 `mock-hit` 回報 `entryId`。
 
 ## 安全性
 
-MCP 讀取 HTTP 內容、Socket 訊息與 ack，或查詢背景服務狀態時，背景服務會遮罩已知的敏感標頭、JSON 欄位、URL 查詢參數，以及符合 JWT、Bearer／Basic 或 PEM 格式的字串。
+MCP 讀取 HTTP 內容、Socket 訊息與 ack、查詢背景服務狀態，或透過 `wait_for_hits` 取得 `entries` 時，背景服務會遮罩已知的敏感標頭、JSON 欄位、URL 查詢參數，以及符合 JWT、Bearer／Basic 或 PEM 格式的字串。
 
 遮罩只會影響讀取結果。已儲存的流量和網頁介面的 WebSocket 仍保留原始內容。MCP 一律讀取遮罩後的資料。
 

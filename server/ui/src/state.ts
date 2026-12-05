@@ -395,4 +395,4 @@ export const api = {
 // Optional SDK observability messages are consumed by the daemon, not traffic rows.
 export interface MockRulesApplied { type: 'mock-rules-applied'; revision: string }
 export interface MockHit { type: 'mock-hit'
-  stepIndex?: number; ruleId: string; revision: string; timestamp: number }
+  stepIndex?: number; entryId?: string | null; ruleId: string; revision: string; timestamp: number }

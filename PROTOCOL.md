@@ -392,9 +392,12 @@ When a rule matches, the SDK reports the rule ID and revision.
   "type": "mock-hit",
   "ruleId": "...",
   "revision": "...",
-  "timestamp": 0
+  "timestamp": 0,
+  "entryId": "<uuid>"
 }
 ```
+
+`entryId` is optional and may be null. It is the ID of the `http-request` or `socket-event` that selected the rule. The daemon counts a hit without a usable `entryId` (a string of 1 to 64 characters) and records no ID for it.
 
 A hit means rule selection, not successful response completion or UI verification.
 These are daemon control messages, not traffic rows.

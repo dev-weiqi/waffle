@@ -153,7 +153,7 @@ class WaffleSocket internal constructor(
             val data = if (ack != null) args.copyOfRange(0, args.size - 1) else arrayOf(*args)
             val id = newId()
             val payload = toJsonArrayString(data)
-            val rule = MockRegistry.matchSocketAck(event, payload)
+            val rule = MockRegistry.matchSocketAck(event, payload, id)
             Waffle.report(
                 SocketEventMsg(id, connectionId, "socketio", "out", event, payload, mocked = rule != null, timestamp = now())
             )

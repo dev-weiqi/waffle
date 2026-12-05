@@ -82,21 +82,25 @@ interface RunStatus {
   runId: string; deviceId: string; ruleIds: string[]; startedAt: number; endedAt: number | null
   ended: boolean; ready: boolean; supported: boolean; connected: boolean
   revision: string | null; acknowledged: boolean; omittedRuleIds: string[]
-  hits: Array<{ ruleId: string; timestamp: number; revision: string; stepIndex?: number }>
+  hits: Array<{ ruleId: string; timestamp: number; revision: string; stepIndex?: number; entryId?: string }>
   evidenceLimit: number; evidenceStartedAt: number; historyTruncated: boolean
 }
 
+/** wait_for_hits attaches at most this many recent flows per rule to bound the result size. */
+const ENTRIES_PER_RULE = 5
+
 const definitions: Tool[] = [
-  { name: 'wait_for_hits', description: 'Wait for every specified run-owned rule to reach minHits (default 1). Counts retained hits since sinceTimestamp or run start, optionally for a zero-based sequence step. Stops on match, timeout, ended run, disconnect or unsupported SDK. Does not prove response completion.',
+  { name: 'wait_for_hits', description: 'Wait for every specified run-owned rule to reach minHits (default 1). Counts retained hits since sinceTimestamp or run start, optionally for a zero-based sequence step. Stops on match, timeout, ended run, disconnect or unsupported SDK. Each rule lists entryIds of the matched traffic; a hit reported without an ID is counted but not listed, so find it with list_traffic. includeEntries: true also returns the masked messages of the latest five flows per rule and holds a match while an HTTP request awaits its response, until the timeout; complete: false marks a flow still unanswered or no longer retained. Mocked socket replies are separate entries. Not UI verification.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['runId', 'ruleIds'], properties: {
       runId: identifier, ruleIds: { type: 'array', minItems: 1, maxItems: 100, uniqueItems: true, items: identifier },
       minHits: { type: 'integer', minimum: 1, maximum: 1000 },
       timeoutMs: { type: 'integer', minimum: 0, maximum: 30000 },
       sinceTimestamp: { type: 'integer', minimum: 0 }, stepIndex: { type: 'integer', minimum: 0, maximum: 99 },
+      includeEntries: { type: 'boolean' },
     } } },
-  { name: 'export_run_summary', description: 'Return a JSON evidence summary and English Markdown report for saving by the caller. Includes run-owned rule counts, synchronization and retained hit times, never response bodies or headers. Does not write files or claim UI success; history is limited to this daemon session.',
+  { name: 'export_run_summary', description: 'Return a JSON evidence summary and English Markdown report for saving by the caller. Includes run-owned rule counts, synchronization, retained hit times and entry IDs, never response bodies or headers. Does not write files or claim UI success; history is limited to this daemon session.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['runId'], properties: { runId: identifier } } },
-  { name: 'get_run_status', description: 'Read SDK readiness and exact matched rule IDs for a run. Optional bounded wait stops on readiness, disconnect or unsupported SDK. A hit is not completion or UI success.',
+  { name: 'get_run_status', description: 'Read SDK readiness and exact matched rule IDs for a run. Hits carry entryId for get_entry when the SDK reports one; otherwise find the flow with list_traffic. Optional bounded wait stops on readiness, disconnect or unsupported SDK. A hit is not completion or UI success.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['runId'], properties: {
       runId: identifier, waitMs: { type: 'integer', minimum: 0, maximum: 30000 },
     } } },
@@ -288,6 +292,8 @@ export function createMcpRuntime(options: McpRuntimeOptions = {}) {
     if (name === 'wait_for_hits' || name === 'export_run_summary') {
       const started = Date.now()
       const deadline = started + Number(args.timeoutMs ?? 10000)
+      let matched = false
+      const flows = new Map<string, { messages: Array<{ type?: string }>; awaitingResponse: boolean }>()
       while (true) {
         const state = await daemon('/api/runs/status?runId=' + encodeURIComponent(String(args.runId))) as RunStatus
         const ruleIds = name === 'wait_for_hits' ? args.ruleIds as string[] : state.ruleIds
@@ -297,7 +303,8 @@ export function createMcpRuntime(options: McpRuntimeOptions = {}) {
           const hits = (state.hits ?? []).filter(hit => hit.ruleId === ruleId && hit.timestamp >= since &&
             (args.stepIndex === undefined || hit.stepIndex === args.stepIndex))
           return { ruleId, observedHits: hits.length, firstHitAt: hits[0]?.timestamp ?? null,
-            lastHitAt: hits.at(-1)?.timestamp ?? null }
+            lastHitAt: hits.at(-1)?.timestamp ?? null,
+            entryIds: hits.flatMap(hit => hit.entryId ? [hit.entryId] : []) }
         })
         const evidence = { evidenceLimit: state.evidenceLimit, evidenceStartedAt: state.evidenceStartedAt,
           historyTruncated: state.historyTruncated, runPredatesEvidence: state.startedAt < state.evidenceStartedAt }
@@ -314,11 +321,31 @@ export function createMcpRuntime(options: McpRuntimeOptions = {}) {
           ].join('\n')
           return { summary, markdown }
         }
-        const reason = state.ended ? 'ended' : !state.connected ? 'disconnected' : !state.supported ? 'unsupported'
-          : state.ready && rules.every(rule => rule.observedHits >= Number(args.minHits ?? 1)) ? 'matched'
-            : Date.now() >= deadline ? 'timeout' : null
+        const settled = state.ended ? 'ended' : !state.connected ? 'disconnected' : !state.supported ? 'unsupported'
+          : state.ready && rules.every(rule => rule.observedHits >= Number(args.minHits ?? 1)) ? 'matched' : null
+        const timedOut = Date.now() >= deadline
+        matched ||= settled === 'matched'
+        // Flows come from the entries API, so they carry the same redaction as get_entry.
+        const entries = args.includeEntries === true && (matched || settled || timedOut)
+          ? await Promise.all(rules.flatMap(rule => rule.entryIds.slice(-ENTRIES_PER_RULE).map(async entryId => {
+            let flow = flows.get(entryId)
+            if (!flow || flow.awaitingResponse) {
+              const found = await daemon('/api/entries?' + new URLSearchParams({ deviceId: state.deviceId, id: entryId })) as
+                { entries?: Array<{ message: { type?: string } }> }
+              const messages = (found.entries ?? []).map(entry => entry.message)
+              // Only an HTTP request without its response can still complete; a flow that is
+              // no longer retained never will, so it must not hold the result.
+              flow = { messages, awaitingResponse: messages.length > 0 && messages.every(message => message.type === 'http-request') }
+              flows.set(entryId, flow)
+            }
+            return { entryId, ruleId: rule.ruleId, complete: flow.messages.length > 0 && !flow.awaitingResponse, messages: flow.messages }
+          }))) : undefined
+        // A match is final. While responses are awaited, a disconnect or run end only stops the wait.
+        const awaiting = settled === 'matched' && !timedOut && [...flows.values()].some(flow => flow.awaitingResponse)
+        const reason = matched ? (awaiting ? null : 'matched') : settled ?? (timedOut ? 'timeout' : null)
         if (reason) return { runId: state.runId, matched: reason === 'matched', reason,
-          elapsedMs: Date.now() - started, ready: state.ready, rules, sinceTimestamp: since, ...evidence }
+          elapsedMs: Date.now() - started, ready: state.ready, rules, sinceTimestamp: since, ...evidence,
+          ...(entries ? { entries } : {}) }
         await new Promise(resolve => setTimeout(resolve, Math.max(1, Math.min(100, deadline - Date.now()))))
       }
     }

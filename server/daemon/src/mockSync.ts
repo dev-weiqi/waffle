@@ -6,7 +6,7 @@ export function createMockSync() {
   const evidenceStartedAt = Date.now()
   let historyTruncated = false
   const states = new Map<string, { revision: string; acknowledged: boolean; ruleIds: string[] }>()
-  const hits: Array<{ deviceId: string; ruleId: string; revision: string; timestamp: number; stepIndex?: number }> = []
+  const hits: Array<{ deviceId: string; ruleId: string; revision: string; timestamp: number; stepIndex?: number; entryId?: string }> = []
   return {
     sent(deviceId: string, mocks: Mocks) {
       const revision = randomUUID()
@@ -20,7 +20,9 @@ export function createMockSync() {
       if (msg.type === 'mock-rules-applied') state.acknowledged = true
       if (msg.type === 'mock-hit' && typeof msg.ruleId === 'string' && state.ruleIds.includes(msg.ruleId)) {
         hits.push({ deviceId, ruleId: msg.ruleId, revision: state.revision, timestamp: Date.now(),
-          ...(Number.isInteger(msg.stepIndex) && Number(msg.stepIndex) >= 0 && Number(msg.stepIndex) < 100 ? { stepIndex: Number(msg.stepIndex) } : {}) })
+          ...(Number.isInteger(msg.stepIndex) && Number(msg.stepIndex) >= 0 && Number(msg.stepIndex) < 100 ? { stepIndex: Number(msg.stepIndex) } : {}),
+          // The entry ID is optional; a malformed one is dropped without discarding the hit.
+          ...(typeof msg.entryId === 'string' && msg.entryId && msg.entryId.length <= 64 ? { entryId: msg.entryId } : {}) })
         if (hits.length > 1000) { hits.shift(); historyTruncated = true }
       }
     },

@@ -20,6 +20,21 @@ class MockObservabilityTest {
         assertEquals("rev-2", messages.filterIsInstance<MockHitMsg>().single().revision)
     }
 
+    @Test fun hitsCarryTheEntryIdOfTheMatchedTraffic() {
+        val messages = mutableListOf<DeviceMessage>()
+        Waffle.reportSinkForTests = { messages.add(it) }
+        MockRegistry.update(MockRules(
+            http = listOf(HttpMockRule("h", urlPattern = "/a")),
+            socket = listOf(SocketMockRule("s", event = "chat:send"), SocketMockRule("w", transport = "ktor-ws", event = "ping")),
+            revision = "v",
+        ))
+        MockRegistry.matchHttp("GET", "/a", null, "entry-http") { null }
+        MockRegistry.matchSocketAck("chat:send", "[]", "entry-io")
+        MockRegistry.matchWsSend("ping", "entry-ws")
+        MockRegistry.matchHttp("GET", "/a")
+        assertEquals(listOf("entry-http", "entry-io", "entry-ws", null), messages.filterIsInstance<MockHitMsg>().map { it.entryId })
+    }
+
     @Test fun reportingFailureDoesNotChangeMatching() {
         MockRegistry.update(MockRules(http = listOf(HttpMockRule("r", urlPattern = "/a")), revision = "v"))
         Waffle.reportSinkForTests = { error("Reporting failed") }

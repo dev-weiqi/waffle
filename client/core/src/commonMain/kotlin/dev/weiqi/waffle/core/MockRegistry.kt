@@ -41,10 +41,14 @@ object MockRegistry {
 
     fun matchHttp(method: String, url: String, body: String?): HttpMockRule? = matchHttp(method, url, body) { null }
 
-    fun matchHttp(method: String, url: String, body: String?, headerValues: (String) -> List<String>?): HttpMockRule? = mockLocked {
+    fun matchHttp(method: String, url: String, body: String?, headerValues: (String) -> List<String>?): HttpMockRule? =
+        matchHttp(method, url, body, null, headerValues)
+
+    /** [entryId] is the caller's `http-request` ID, reported with the hit so the daemon can link them. */
+    fun matchHttp(method: String, url: String, body: String?, entryId: String?, headerValues: (String) -> List<String>?): HttpMockRule? = mockLocked {
         val rule = findHttp(method, url, body, headerValues) ?: return@mockLocked null
         if (rule.sse != null && (rule.delayOnly || rule.sequence != null || !rule.sse.valid() || rule.status != 200)) return@mockLocked null
-        val sequence = rule.sequence ?: return@mockLocked rule.also { reportHit(it.id, it.syncRevision) }
+        val sequence = rule.sequence ?: return@mockLocked rule.also { reportHit(it.id, it.syncRevision, entryId = entryId) }
         // Invalid imported rules must never turn into an unrestricted static mock.
         if (rule.delayOnly || sequence.steps.isEmpty() || sequence.steps.size > 100 ||
             sequence.onExhausted !in listOf("last", "loop", "stop") ||
@@ -58,13 +62,13 @@ object MockRegistry {
             else -> sequence.steps.size
         }
         val step = sequence.steps[position]
-        reportHit(rule.id, rule.syncRevision, position)
+        reportHit(rule.id, rule.syncRevision, position, entryId)
         rule.copy(status = step.status, headers = step.headers, body = step.body,
             delayMs = step.delayMs, stepIndex = position)
     }
 
-    private fun reportHit(id: String, revision: String?, stepIndex: Int? = null) {
-        if (revision != null) runCatching { Waffle.report(MockHitMsg(id, revision, now(), stepIndex)) }
+    private fun reportHit(id: String, revision: String?, stepIndex: Int? = null, entryId: String? = null) {
+        if (revision != null) runCatching { Waffle.report(MockHitMsg(id, revision, now(), stepIndex, entryId)) }
     }
 
     private fun findHttp(method: String, url: String, body: String?, headerValues: (String) -> List<String>?): HttpMockRule? {
@@ -102,12 +106,17 @@ object MockRegistry {
 
     fun matchSocketAck(event: String): SocketMockRule? = matchSocketAck(event, "[]")
 
-    fun matchSocketAck(event: String, args: String): SocketMockRule? =
-        matchSocket("socketio", event) { (parseJson(args) as? JsonArray)?.firstOrNull() }?.also { reportHit(it.id, it.syncRevision) }
+    // Overloads, not default arguments: plugins built against an older core still link.
+    fun matchSocketAck(event: String, args: String): SocketMockRule? = matchSocketAck(event, args, null)
+
+    fun matchSocketAck(event: String, args: String, entryId: String?): SocketMockRule? =
+        matchSocket("socketio", event) { (parseJson(args) as? JsonArray)?.firstOrNull() }?.also { reportHit(it.id, it.syncRevision, entryId = entryId) }
 
     /** ktor-ws "reply mock": matches outgoing text frames by substring and optional JSON fields. */
-    fun matchWsSend(text: String): SocketMockRule? =
-        matchSocket("ktor-ws", text) { parseJson(text) }?.also { reportHit(it.id, it.syncRevision) }
+    fun matchWsSend(text: String): SocketMockRule? = matchWsSend(text, null)
+
+    fun matchWsSend(text: String, entryId: String?): SocketMockRule? =
+        matchSocket("ktor-ws", text) { parseJson(text) }?.also { reportHit(it.id, it.syncRevision, entryId = entryId) }
 
     private fun matchSocket(transport: String, event: String, payload: () -> JsonElement?): SocketMockRule? {
         val actual by lazy(payload)

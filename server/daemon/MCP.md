@@ -273,6 +273,10 @@ No SDK update is required for run ownership and daemon-side cleanup.
 waits only for readiness, stopping early for unsupported/offline devices. Poll again after
 UI interaction for hits.
 
+Each hit carries `entryId`, the ID of the request or socket event that selected the rule,
+when the SDK reports one. Pass it to `get_entry`. For a hit without an ID, find the flow
+with `list_traffic`.
+
 Active runs are ready only when every owned rule was included and
 the SDK ACKed the current sync. Ended runs are ready when the SDK ACKs their removal.
 
@@ -348,7 +352,7 @@ Responses deliberately report null body for timed streams. Use the app's stream 
 
 ## Wait for hits and export evidence
 
-`wait_for_hits({runId, ruleIds, minHits?, timeoutMs?, sinceTimestamp?, stepIndex?})`
+`wait_for_hits({runId, ruleIds, minHits?, timeoutMs?, sinceTimestamp?, stepIndex?, includeEntries?})`
 waits until **every** selected run-owned rule has at least `minHits` retained hits
 (default 1) and the device has acknowledged the current rules.
 
@@ -364,14 +368,32 @@ The result contains `matched`, `reason`, per-rule `observedHits`, first/last hit
 and evidence limits. Reasons are `matched`, `timeout`, `ended`, `disconnected` or
 `unsupported`.
 
+Each rule also lists `entryIds`, the IDs of the requests or socket events behind its
+counted hits. Pass one to `get_entry` to read that exact flow. A hit reported without an ID
+still counts in `observedHits` but is not listed. Find that flow with `list_traffic`.
+
+Set `includeEntries: true` to receive `entries`, the masked messages of the latest five
+flows per rule, each as `{entryId, ruleId, complete, messages}`.
+
+A matched result then waits while any listed HTTP request has no response yet, until the
+timeout. The result stays `matched` when the timeout passes, the device disconnects or the
+run ends during that wait, and the unanswered flow has `complete: false`. `complete`
+reports that the SDK captured the response, not that the app consumed it.
+
+A flow that is no longer retained, for example after `clear_traffic`, has empty `messages`
+and `complete: false`, and is not waited for.
+
+A socket event is complete once captured. Its mocked ack, reply frame or pushed event is
+captured under a different ID and is not part of the entry. Find it with `list_traffic`.
+
 Unknown or unrelated rule IDs are errors. No traffic or rules change.
 
 `export_run_summary({runId})` returns `{summary, markdown}` for the caller to save as
 JSON or Markdown. It does not write arbitrary filesystem paths.
 
 The snapshot includes
-run-owned rule IDs, synchronization, connection state, retained counts and timestamps;
-it excludes rule bodies, headers and traffic content.
+run-owned rule IDs, synchronization, connection state, retained counts, timestamps and
+entry IDs; it excludes rule bodies, headers and traffic content.
 
 Export before daemon shutdown.
 After ending a run, readiness describes cleanup acknowledgment, not its original setup.
@@ -380,14 +402,14 @@ Both tools use in-memory matching evidence: the latest 1000 hits across all devi
 reset on daemon restart. `historyTruncated` flags any eviction in this daemon session;
 `runPredatesEvidence` flags a run older than the session. Counts may be incomplete, and
 a zero does not prove a rule never matched. A hit does not prove response completion,
-SSE consumption, or UI correctness. These tools need no additional SDK changes beyond
-existing `mock-observability` support.
+SSE consumption, or UI correctness. Hit counts need only existing
+`mock-observability` support. Entry IDs also need an SDK that reports `entryId` in `mock-hit`.
 
 ## Security
 
 The daemon masks known sensitive headers and JSON keys, token-shaped strings
 (JWT, Bearer/Basic and PEM), and sensitive URL query parameters. This covers
-HTTP bodies, Socket payloads/acks, and MCP state reads.
+HTTP bodies, Socket payloads/acks, MCP state reads, and the `entries` returned by `wait_for_hits`.
 
 Stored
 traffic and the UI WebSocket remain unchanged. MCP offers no raw-read option;

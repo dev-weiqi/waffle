@@ -69,6 +69,6 @@ private fun DeviceMessage.estimatedBytes(): Long = 128 + when (this) {
         url.textBytes() + headers.headerBytes() + body.textBytes() + library.textBytes()
     is Hello -> deviceId.textBytes() + deviceName.textBytes() + platform.textBytes() + appId.textBytes() +
         sdkVersion.textBytes() + capabilities.sumOf { 32 + it.textBytes() }
-    is MockHitMsg -> ruleId.textBytes() + revision.textBytes()
+    is MockHitMsg -> ruleId.textBytes() + revision.textBytes() + entryId.textBytes()
     is MockRulesApplied -> revision.textBytes()
 }

@@ -327,7 +327,7 @@ val WaffleKtor = createClientPlugin("WaffleKtor") {
             )
 
             val rule = if (!handsOff || request.body is SSEClientContent)
-                MockRegistry.matchHttp(request.method.value, url, reqBodyRaw.takeUnless { reqBody.truncated }, request.headers::getAll) else null
+                MockRegistry.matchHttp(request.method.value, url, reqBodyRaw.takeUnless { reqBody.truncated }, id, request.headers::getAll) else null
             if (rule != null && !rule.delayOnly) {
                 if (rule.delayMs > 0) delay(rule.delayMs)
                 val body = expandMockPlaceholders(rule.body)

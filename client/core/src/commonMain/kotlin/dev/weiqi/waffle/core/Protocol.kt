@@ -119,7 +119,14 @@ data class MockRulesApplied(val revision: String) : DeviceMessage
 
 @Serializable
 @SerialName("mock-hit")
-data class MockHitMsg(val ruleId: String, val revision: String, val timestamp: Long, val stepIndex: Int? = null) : DeviceMessage
+data class MockHitMsg(
+    val ruleId: String,
+    val revision: String,
+    val timestamp: Long,
+    val stepIndex: Int? = null,
+    // ID of the http-request or socket-event that selected the rule; null when the caller has none.
+    val entryId: String? = null,
+) : DeviceMessage
 
 @Serializable
 @SerialName("mock-rules")

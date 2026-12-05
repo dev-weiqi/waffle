@@ -144,11 +144,19 @@ try {
   sync.receive('d1', { type: 'mock-rules-applied', revision: 'stale' })
   assert.equal((await call('get_run_status', { runId: runOne.run.id })).ready, false)
   sync.receive('d1', { type: 'mock-rules-applied', revision })
-  sync.receive('d1', { type: 'mock-hit', revision, ruleId: runOne.run.ruleIds[0], stepIndex: 1 })
+  sync.receive('d1', { type: 'mock-hit', revision, ruleId: runOne.run.ruleIds[0], stepIndex: 1, entryId: 'h1' })
   const observed = await call('get_run_status', { runId: runOne.run.id, waitMs: 50 })
   assert.equal(observed.ready, true)
   assert.equal(observed.hits[0].stepIndex, 1)
+  assert.equal(observed.hits[0].entryId, 'h1')
   const watched = { runId: runOne.run.id, ruleIds: [runOne.run.ruleIds[0]], timeoutMs: 0 }
+  assert.deepEqual((await call('wait_for_hits', watched)).rules[0].entryIds, ['h1'])
+  assert.equal((await call('wait_for_hits', watched)).entries, undefined)
+  const withFlow = await call('wait_for_hits', { ...watched, includeEntries: true })
+  assert.equal(withFlow.entries.length, 1)
+  assert.deepEqual([withFlow.entries[0].entryId, withFlow.entries[0].ruleId, withFlow.entries[0].complete], ['h1', runOne.run.ruleIds[0], true])
+  assert.deepEqual(withFlow.entries[0].messages.map((message: { type: string }) => message.type), ['http-request', 'http-response'])
+  assert.equal(withFlow.entries[0].messages[0].headers.Authorization, '‹redacted›')
   assert.equal((await call('wait_for_hits', watched)).matched, true)
   assert.equal((await call('wait_for_hits', { ...watched, stepIndex: 0 })).reason, 'timeout')
   assert.equal((await call('wait_for_hits', { ...watched, minHits: 2 })).matched, false)
@@ -156,8 +164,34 @@ try {
   assert.equal((await client.callTool({ name: 'wait_for_hits', arguments: { ...watched, ruleIds: [runTwoRule.created.id] } })).isError, true)
   assert.equal((await client.callTool({ name: 'wait_for_hits', arguments: { ...watched, timeoutMs: 30001 } })).isError, true)
   const waiting = call('wait_for_hits', { ...watched, timeoutMs: 2000, minHits: 2, stepIndex: 1 })
-  const hitTimer = setTimeout(() => sync.receive('d1', { type: 'mock-hit', revision, ruleId: runOne.run.ruleIds[0], stepIndex: 1 }), 120)
+  const hitTimer = setTimeout(() => sync.receive('d1', { type: 'mock-hit', revision, ruleId: runOne.run.ruleIds[0], stepIndex: 1, entryId: 'unanswered' }), 120)
   try { assert.equal((await waiting).matched, true) } finally { clearTimeout(hitTimer) }
+  // A flow that is no longer retained cannot complete, so it must not hold the result.
+  const gone = await call('wait_for_hits', { ...watched, includeEntries: true, timeoutMs: 2000 })
+  assert.equal(gone.matched, true)
+  assert(gone.elapsedMs < 1000)
+  assert.deepEqual(gone.entries.map((entry: { complete: boolean }) => entry.complete), [true, false])
+  assert.deepEqual(gone.entries[1].messages, [])
+  entryStore.pushEntry('d1', { type: 'http-request', id: 'unanswered', timestamp: Date.now(), method: 'GET', url: 'https://host/slow', headers: {} })
+  const pending = await call('wait_for_hits', { ...watched, includeEntries: true, timeoutMs: 150 })
+  assert.equal(pending.matched, true)
+  assert(pending.elapsedMs >= 100)
+  assert.deepEqual(pending.entries.map((entry: { complete: boolean }) => entry.complete), [true, false])
+  // A match stays a match when the device drops while the response is awaited.
+  const dropped = call('wait_for_hits', { ...watched, includeEntries: true, timeoutMs: 2000 })
+  const dropTimer = setTimeout(() => { devices.get('d1')!.connected = false }, 120)
+  try {
+    const result = await dropped
+    assert.deepEqual([result.matched, result.reason, result.entries[1].complete], [true, 'matched', false])
+    assert(result.elapsedMs < 1500)
+  } finally { clearTimeout(dropTimer); devices.get('d1')!.connected = true }
+  const answered = call('wait_for_hits', { ...watched, includeEntries: true, timeoutMs: 2000 })
+  const answerTimer = setTimeout(() => entryStore.pushEntry('d1', { type: 'http-response', id: 'unanswered', timestamp: Date.now(), status: 200, body: 'ok' }), 120)
+  try {
+    const result = await answered
+    assert.deepEqual(result.entries.map((entry: { complete: boolean }) => entry.complete), [true, true])
+    assert(result.elapsedMs >= 100 && result.elapsedMs < 1500)
+  } finally { clearTimeout(answerTimer) }
   assert.equal((await call('wait_for_hits', { ...watched, ruleIds: runOne.run.ruleIds })).reason, 'timeout')
   devices.get('d1')!.connected = false
   assert.equal((await call('wait_for_hits', watched)).reason, 'disconnected')
@@ -202,9 +236,9 @@ try {
   assert.equal(hits.size, 0)
   const bad = await client.callTool({ name: 'clear_traffic', arguments: { type: 'typo' } })
   assert.equal(bad.isError, true)
-  assert.equal(entryStore.snapshot().length, 2)
+  assert.equal(entryStore.snapshot().length, 4)
   await call('clear_traffic', { type: 'socket' })
-  assert.equal(entryStore.snapshot().length, 2)
+  assert.equal(entryStore.snapshot().length, 4)
   assert.deepEqual([...exercised].sort(), listed.tools.map(t => t.name).sort(), 'every advertised MCP tool exercised over stdio')
   assert.equal(stderr, '')
 } finally {

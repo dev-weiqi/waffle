@@ -389,9 +389,12 @@ SDK 套用整組規則後，會確認收到的版本。
   "type": "mock-hit",
   "ruleId": "...",
   "revision": "...",
-  "timestamp": 0
+  "timestamp": 0,
+  "entryId": "<uuid>"
 }
 ```
+
+`entryId` 是選填欄位，可為 null，記錄選中這條規則的 `http-request` 或 `socket-event` 的 ID。命中未附 `entryId`，或 `entryId` 不是 1 至 64 個字元的字串時，背景服務仍會計入這筆命中，但不記錄 ID。
 
 命中只表示選中規則，不代表回覆成功完成或 UI 驗證通過。這些是控制訊息，不加入流量表。
 

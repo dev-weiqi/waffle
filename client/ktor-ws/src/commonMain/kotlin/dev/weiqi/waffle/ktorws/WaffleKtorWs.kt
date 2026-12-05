@@ -102,10 +102,11 @@ internal class WaffleFrameInterceptor(
                 try {
                     if (frame is Frame.Text && frame.fin) {
                         val text = frame.readText()
-                        val rule = MockRegistry.matchWsSend(text)
+                        val id = newId()
+                        val rule = MockRegistry.matchWsSend(text, id)
                         Waffle.report(
                             SocketEventMsg(
-                                newId(), connectionId, "ktor-ws", "out", "message",
+                                id, connectionId, "ktor-ws", "out", "message",
                                 capBody(text).body.orEmpty(), mocked = rule != null, timestamp = now(),
                             )
                         )
