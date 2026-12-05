@@ -196,7 +196,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
               </th>
               <th style={{ width: 62 }}>Method</th>
               <th style={{ width: 72 }}>Status</th>
-              <th><span className="table-header-control"><span>URL</span><FilterMenu filter={urlFilter} onChange={onUrlFilterChange} placeholder="URL…" selectionValue={selected?.url.replace(/^https?:\/\//i, '') ?? null} /></span></th>
+              <th><FilterMenu title="URL" filter={urlFilter} onChange={onUrlFilterChange} placeholder="URL…" selectionValue={selected?.url.replace(/^https?:\/\//i, '') ?? null} /></th>
               <th style={{ width: 66 }} className="num">Size</th>
               <th style={{ width: 70 }} className="num">Time</th>
             </tr>

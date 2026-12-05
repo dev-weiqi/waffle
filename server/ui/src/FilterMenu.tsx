@@ -3,7 +3,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { addFilterValue, addOrEnableValue, filterActive, setAllEnabled, type TrafficFilter } from './trafficFilter'
 
 /** Funnel button for a column header; opens a popover managing that column's noise filter. */
-export function FilterMenu({ filter, onChange, placeholder, selectionValue, pinnedValues = [] }: {
+export function FilterMenu({ title, filter, onChange, placeholder, selectionValue, pinnedValues = [] }: {
+  title: string
   filter: TrafficFilter
   onChange: (filter: TrafficFilter) => void
   pinnedValues?: string[]
@@ -60,8 +61,9 @@ export function FilterMenu({ filter, onChange, placeholder, selectionValue, pinn
 
   return (
     <span className="filter-anchor" ref={rootRef}>
-      <button className="ghost icon-btn filter-btn" data-on={filterActive(filter) || undefined}
-        title="Filter this column" onClick={toggleOpen}>
+      <button className="ghost table-header-control filter-btn" data-on={filterActive(filter) || undefined}
+        title={`Filter by ${title}`} aria-expanded={open} onClick={toggleOpen}>
+        {title}
         <Icon name="filter" size={13} />
       </button>
       {open && pos && (
@@ -86,8 +88,8 @@ export function FilterMenu({ filter, onChange, placeholder, selectionValue, pinn
                     ...filter,
                     items: items.map((it, i) => i === index ? { ...it, enabled: e.target.checked } : it),
                   })} />
+                <span className="mono filter-value">{item.value}</span>
               </label>
-              <span className="mono filter-value">{item.value}</span>
               {index >= pinned.length && <button className="filter-round filter-remove" title="Remove"
                 onClick={() => onChange({ ...filter, items: filter.items.filter(it => it.value !== item.value) })}>
                 <Icon name="minus-circle" size={16} />

@@ -443,7 +443,7 @@ table.grid tr[data-selected] .badge.mock, table.grid tr[data-selected] .badge.de
 
 /* column noise filter: funnel in the header, fixed popover (the list pane clips absolutes) */
 .filter-anchor { display: inline-flex; margin: 0; }
-button.filter-btn { width: 20px; height: 20px; padding: 0; align-items: center; justify-content: center; }
+button.filter-btn { height: 20px; padding: 0 2px; font: inherit; }
 .filter-btn[data-on] { color: var(--accent); }
 .filter-pop {
   position: fixed; z-index: 60; width: 420px;
@@ -471,7 +471,7 @@ button.filter-btn { width: 20px; height: 20px; padding: 0; align-items: center; 
 .filter-item:hover { background: var(--hover); }
 /* label.toggle is inline elsewhere; here every piece must center on the same axis */
 .filter-item .toggle, .filter-switch { line-height: 1; }
-.filter-item .toggle { display: flex; align-items: center; }
+.filter-item .toggle { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; cursor: pointer; }
 .filter-item .toggle input, .filter-switch input { margin: 0; }
 /* wraps rather than ellipsizing: the whole value must stay readable */
 .filter-value { flex: 1; min-width: 0; white-space: normal; word-break: break-all; line-height: 1.4; }
