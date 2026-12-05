@@ -37,8 +37,6 @@ data class HttpRequestMsg(
     val bodyTruncated: Boolean,
     val library: String,
     val timestamp: Long,
-    /** Legacy user identity at request capture time; null means an older/unannotated capture. */
-    val userId: String? = null,
 ) : DeviceMessage
 
 @Serializable

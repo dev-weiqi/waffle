@@ -204,6 +204,7 @@ for (const [name, args] of [
   ['clear_traffic', { type: 'typo' }],
   ['clear_traffic', { deviceId: 'd1' }],
   ['list_traffic', { limit: -1 }],
+  ['list_traffic', { userId: 'legacy-user' }],
   ['create_mock', { urlPattern: '/x', requestHeaders: { Lang: 'en', lang: 'zh' } }],
   ['create_mock', { urlPattern: '/x', headers: { a: 123 } }],
   ['create_mock', { urlPattern: '/x', queryParams: { ' ': 'x' } }],

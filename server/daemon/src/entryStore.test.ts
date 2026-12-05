@@ -84,4 +84,9 @@ for (const type of ['firebase-event', 'firebase-analytics-event']) {
 }
 assertEqual(legacyStore.snapshot().length, 0, 'legacy events are not stored')
 assertEqual(legacyBroadcasts.length, 0, 'legacy events are not broadcast')
-assertEqual(legacyStore.pushEntry('d1', { type: 'http-request', id: 'h', timestamp: 1 }), true, 'HTTP still accepted')
+const legacyRequest = { type: 'http-request', id: 'h', userId: 'legacy-user', body: '{"userId":"app-data"}' }
+assert(legacyStore.pushEntry('d1', legacyRequest), 'legacy HTTP still accepted')
+const stored = legacyStore.snapshot()[0].message
+assert(!('userId' in stored), 'legacy identity is omitted from stored traffic')
+assertEqual(stored.body, legacyRequest.body, 'application payload is preserved')
+assertEqual((legacyBroadcasts[0] as { message: unknown }).message, stored, 'broadcast uses the cleaned message')

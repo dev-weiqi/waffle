@@ -54,6 +54,7 @@ class ProtocolTest {
         val obj = Json.parseToJsonElement(WaffleJson.encodeToString<DeviceMessage>(msg)).jsonObject
         assertEquals("http-request", obj["type"]!!.jsonPrimitive.content)
         assertEquals("GET", obj["method"]!!.jsonPrimitive.content)
+        assertTrue("userId" !in obj)
     }
 
     @Test

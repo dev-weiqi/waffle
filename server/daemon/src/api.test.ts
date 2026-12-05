@@ -285,7 +285,7 @@ assertEqual(bodyOf(res).error, 'not found', 'unknown API body')
 ctx = makeDeps()
 ctx.addDevice('d1', 'app', true)
 ctx.entrySnapshot.push(
-  { deviceId: 'd1', message: { type: 'http-request', id: 'paired', method: 'POST', url: 'https://host/orders?token=url-secret', userId: 'user-7', headers: { Cookie: 'session=secret' } } },
+  { deviceId: 'd1', message: { type: 'http-request', id: 'paired', method: 'POST', url: 'https://host/orders?token=url-secret', headers: { Cookie: 'session=secret' } } },
   { deviceId: 'd1', message: { type: 'http-response', id: 'paired', status: 503, body: '{"password":"hidden"}', bodyBase64: false } },
   { deviceId: 'd2', message: { type: 'http-response', id: 'paired', status: 200 } },
   { deviceId: 'd1', message: { type: 'socket-event', id: 'event', connectionId: 'c1', event: 'echo', payload: '[{"access_token":"socket-secret","data":"needle"}]', label: 'test' } },
@@ -297,7 +297,8 @@ async function query(path: string) {
   await handleApi(fakeReq('GET'), response as unknown as ServerResponse, new URL(`http://localhost${path}`), ctx.deps)
   return response
 }
-let queried = bodyOf(await query('/api/entries?type=http&method=POST&status=503&urlContains=orders&userId=user-7')).entries
+assertEqual((await query('/api/entries?userId=user-7')).status, 400, 'removed identity filter cannot return unfiltered traffic')
+let queried = bodyOf(await query('/api/entries?type=http&method=POST&status=503&urlContains=orders')).entries
 assertEqual(queried.length, 2, 'HTTP filters join request and response per device')
 assert(!queried[0].message.url.includes('url-secret'), 'URL token masked')
 assertEqual(queried[0].message.headers.Cookie, '‹redacted›', 'cookies masked')

@@ -58,7 +58,7 @@ private fun Map<String, String>.headerBytes(): Long = entries.sumOf { 64 + it.ke
 
 private fun DeviceMessage.estimatedBytes(): Long = 128 + when (this) {
     is HttpRequestMsg -> id.textBytes() + method.textBytes() + url.textBytes() + headers.headerBytes() +
-        body.textBytes() + library.textBytes() + userId.textBytes()
+        body.textBytes() + library.textBytes()
     is HttpResponseMsg -> id.textBytes() + headers.headerBytes() + error.textBytes() +
         (if (bodyBase64) (body?.length ?: 0).toLong() else body.textBytes())
     is SocketEventMsg -> id.textBytes() + connectionId.textBytes() + transport.textBytes() +

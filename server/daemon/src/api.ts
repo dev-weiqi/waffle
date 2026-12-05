@@ -300,6 +300,7 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse, url: 
   }
   if (req.method === 'GET' && url.pathname === '/api/entries') {
     const params = url.searchParams
+    if (params.has('userId')) return json(res, 400, { error: 'userId filter is no longer supported' })
     if (params.has('type') && !['http', 'socket'].includes(params.get('type')!))
       return json(res, 400, { error: 'type must be http or socket' })
     for (const key of ['limit', 'status']) {
@@ -336,7 +337,6 @@ function queryEntries(entries: Entry[], params: URLSearchParams): Entry[] {
     if (params.has('method') && String(request.method ?? '').toUpperCase() !== params.get('method')!.toUpperCase()) return false
     if (params.has('status') && response.status !== Number(params.get('status'))) return false
     if (params.has('urlContains') && !String(request.url ?? '').includes(params.get('urlContains')!)) return false
-    if (params.has('userId') && request.userId !== params.get('userId')) return false
     if (params.has('event') && (request.event ?? request.name) !== params.get('event')) return false
     if (params.has('connectionId') && request.connectionId !== params.get('connectionId')) return false
     if (params.has('bodyContains')) {

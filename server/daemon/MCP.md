@@ -89,7 +89,7 @@ and breakpoints. `clear_traffic` always affects **all devices**, regardless of a
 | Tool | Purpose | Arguments |
 | --- | --- | --- |
 | `get_state` | Devices, entry count, mocks, armed breakpoints and paused responses. | none |
-| `list_traffic` | Read captured messages, with secrets masked. | `deviceId?`, `type?` (`http`, `socket`), `method?`, `status?`, `urlContains?`, `bodyContains?`, `userId?`, `event?`, `connectionId?`, `limit?` |
+| `list_traffic` | Read captured messages, with secrets masked. | `deviceId?`, `type?` (`http`, `socket`), `method?`, `status?`, `urlContains?`, `bodyContains?`, `event?`, `connectionId?`, `limit?` |
 | `get_entry` | All messages for one ID: request/response, event/ack. | `id`, `deviceId?` |
 | `create_mock` | Create an HTTP rule (default) or socket rule. Returns `{deviceId, created: {id}}`. | `deviceId?`, `type?` (`http`, `socket`), fields below |
 | `copy_mock_with_fields` | Copy an HTTP JSON mock with field replacements; the copy is disabled and device-local. | `id`, `replacements: [{path, value}]`, `deviceId?`, `name?` |
@@ -101,14 +101,13 @@ and breakpoints. `clear_traffic` always affects **all devices**, regardless of a
 | `resolve_breakpoint` | Resume with optional edits, or abort a paused response. | `id`, `action` (`resume`, `abort`), `deviceId?`, `status?`, `headers?`, `body?` |
 
 HTTP request and response are separate messages with the same ID. HTTP method,
-status, URL and user ID filters correlate them within a device.
+status and URL filters correlate them within a device.
 
 `limit` returns
 the last N **messages**, not N complete flows; use `get_entry` for a full flow.
 
 `bodyContains` searches each message's body, socket payload.
-`event` matches a socket event name exactly; `userId` matches the
-captured identity exactly (empty string means explicitly unset).
+`event` matches a socket event name exactly.
 
 The response
 preserves image `bodyBase64`, truncation, delay and error fields, socket labels. Large image bodies may exceed the MCP client's message size limit.

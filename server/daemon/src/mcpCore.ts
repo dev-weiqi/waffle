@@ -133,7 +133,7 @@ const definitions: Tool[] = [
     inputSchema: { type: 'object', additionalProperties: false, properties: {
       deviceId: identifier, type: { type: 'string', enum: ['http', 'socket'] },
       method: text, status: { type: 'integer', minimum: 0, maximum: 599 },
-      urlContains: text, bodyContains: text, userId: text, event: text, connectionId: identifier,
+      urlContains: text, bodyContains: text, event: text, connectionId: identifier,
       limit: { type: 'integer', minimum: 1 },
     } },
   },
@@ -352,7 +352,7 @@ export function createMcpRuntime(options: McpRuntimeOptions = {}) {
       const deviceId = await resolveDevice(args.deviceId, false)
       if (deviceId) query.set('deviceId', deviceId)
       else if (appId) query.set('appId', appId)
-      for (const key of ['type', 'method', 'urlContains', 'bodyContains', 'userId', 'event', 'connectionId'] as const) {
+      for (const key of ['type', 'method', 'urlContains', 'bodyContains', 'event', 'connectionId'] as const) {
         if (typeof args[key] === 'string') query.set(key, args[key])
       }
       for (const key of ['status', 'limit'] as const) {

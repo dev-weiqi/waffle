@@ -125,8 +125,6 @@ export interface HttpRow {
   delayedMs?: number
   mocked?: boolean
   error?: string | null
-  /** Undefined on legacy SDKs; an empty string is an explicitly unset user ID. */
-  userId?: string
 }
 
 export interface SocketConn {
@@ -217,7 +215,6 @@ function applyDeviceMessage(state: State, deviceId: string, m: Msg): State {
         id: m.id, deviceId, ts: m.timestamp, method: m.method, url: m.url,
         library: m.library, reqHeaders: m.headers ?? {}, reqBody: m.body,
         reqSize: m.bodySize ?? 0, reqTruncated: m.bodyTruncated === true,
-        userId: typeof m.userId === 'string' ? m.userId : undefined,
       }
       return { ...state, http: appendCapped(state.http, row) }
     }

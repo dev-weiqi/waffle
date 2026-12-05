@@ -435,14 +435,11 @@ try {
 console.log('state.test: all assertions passed')
 
 let contextState = initialState
-for (const [deviceId, userId] of [['d1', 'alice'], ['d2', 'bob']]) contextState = dispatch(contextState, {
-  type: 'event', deviceId, message: { type: 'http-request', id: 'shared', timestamp: 1, method: 'GET', url: '/', userId },
+for (const deviceId of ['d1', 'd2']) contextState = dispatch(contextState, {
+  type: 'event', deviceId, message: { type: 'http-request', id: 'shared', timestamp: 1, method: 'GET', url: '/' },
 })
-contextState = dispatch(contextState, { type: 'event', deviceId: 'd1', message: { type: 'http-response', id: 'shared', status: 200, userId: 'changed' } })
-assertEqual(contextState.http[0].userId, 'alice', 'response keeps the identity captured on request')
+contextState = dispatch(contextState, { type: 'event', deviceId: 'd1', message: { type: 'http-response', id: 'shared', status: 200 } })
 assertEqual(contextState.http[1].status, undefined, 'same request ID on another device is not updated')
-contextState = dispatch(contextState, { type: 'event', deviceId: 'd1', message: { type: 'http-request', id: 'legacy', timestamp: 2, method: 'GET', url: '/' } })
-assertEqual(contextState.http[2].userId, undefined, 'legacy API identity stays unknown rather than anonymous')
 const truncatedState = dispatch(initialState, { type: 'event', deviceId: 'd1', message: {
   type: 'http-request', id: 'truncated-body', method: 'POST', url: 'https://host/messages',
   body: '{"limit":20}', bodySize: 2000000, bodyTruncated: true,

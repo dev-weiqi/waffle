@@ -52,8 +52,10 @@ export function createEntryStore(
       if (message.type === 'firebase-event' || message.type === 'firebase-analytics-event') return false
       const ts = typeof message.timestamp === 'number' ? message.timestamp : Infinity
       const isHttp = HTTP_ENTRY_TYPES.has(message.type as string)
-      if (message.type === 'http-request' && message.userId != null &&
-        (typeof message.userId !== 'string' || message.userId.length > 1024)) return false
+      if (isHttp && 'userId' in message) {
+        message = { ...message }
+        delete message.userId
+      }
       const isSocket = SOCKET_ENTRY_TYPES.has(message.type as string)
       const marks = deviceWatermarks.get(deviceId)
       const watermark = marks

@@ -445,7 +445,6 @@ export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoi
         <KV k="URL" v={row.url} query={query} />
         <KV k="Method" v={row.method} query={query} />
         <KV k="Library" v={row.library} />
-        <KV k="User ID" v={row.userId === undefined ? 'Not captured by this SDK' : row.userId || 'No user ID'} query={query} />
         {row.durationMs !== undefined && <KV k="Duration" v={fmtDuration(row.durationMs)} />}
         {(row.delayedMs ?? 0) > 0 && <KV k="Delayed" v={`+${row.delayedMs} ms injected by a delay-only rule`} />}
         {row.mocked && <KV k="Mocked" v="yes (short-circuited on device, no network)" />}

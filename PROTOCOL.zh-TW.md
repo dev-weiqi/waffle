@@ -50,7 +50,7 @@ SDK 一次只接受一條連線。如果 SDK 已主動連上 `/device`，SDK 會
 
 ### `http-request`
 
-請求與回應分別傳送，以相同 ID 關聯。舊版 SDK 可附帶 `userId`，目前的 SDK 不擷取此欄位。
+請求與回應分別傳送，以相同 ID 關聯。
 
 ```json
 {
@@ -65,8 +65,7 @@ SDK 一次只接受一條連線。如果 SDK 已主動連上 `/device`，SDK 會
   "bodySize": 0,
   "bodyTruncated": false,
   "library": "okhttp",
-  "timestamp": 0,
-  "userId": "user-7"
+  "timestamp": 0
 }
 ```
 
@@ -326,7 +325,7 @@ SDK 只在連線期間暫停回應，暫停時間點在 App 讀取之前。背�
 | 選填參數 | 用途 |
 | --- | --- |
 | `deviceId`, `appId`, `id`, `type` | 依裝置、App、訊息 ID 或流量類型（`http` 或 `socket`）篩選。 |
-| `method`, `status`, `urlContains`, `userId` | 在同一裝置內比對 HTTP 請求與對應的回應。 |
+| `method`, `status`, `urlContains` | 在同一裝置內比對 HTTP 請求與對應的回應。 |
 | `event`, `connectionId` | 依事件名稱或連線篩選 Socket 事件與對應的 ack。 |
 | `bodyContains` | 搜尋每則訊息的 body、payload 或 params。 |
 | `limit` | 取篩選後最後 N 則訊息。 |

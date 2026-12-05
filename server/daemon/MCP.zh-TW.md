@@ -84,7 +84,7 @@ WAFFLE_REDACT_BODY_FIELDS=sessionKey,otp WAFFLE_REDACT_HEADERS=X-My-Token node s
 | 工具 | 用途 | 參數 |
 | --- | --- | --- |
 | `get_state` | 裝置、紀錄筆數、模擬規則、已啟用斷點與暫停中的回應。 | 無 |
-| `list_traffic` | 讀取紀錄，遮罩已知敏感資料。 | `deviceId?`、`type?`（`http`、`socket`）、`method?`、`status?`、`urlContains?`、`bodyContains?`、`userId?`、`event?`、`connectionId?`、`limit?` |
+| `list_traffic` | 讀取紀錄，遮罩已知敏感資料。 | `deviceId?`、`type?`（`http`、`socket`）、`method?`、`status?`、`urlContains?`、`bodyContains?`、`event?`、`connectionId?`、`limit?` |
 | `get_entry` | 讀取同一 ID 的所有訊息，包括請求／回應、事件／ack。 | `id`、`deviceId?` |
 | `create_mock` | 建立 HTTP 規則（預設）或 Socket 規則，回傳 `{deviceId, created: {id}}`。 | `deviceId?`、`type?`（`http`、`socket`），以及下方欄位 |
 | `copy_mock_with_fields` | 複製 HTTP JSON Mock 並修改指定欄位，新副本停用且不共享。 | `id`、`replacements: [{path, value}]`、`deviceId?`、`name?` |
@@ -95,11 +95,11 @@ WAFFLE_REDACT_BODY_FIELDS=sessionKey,otp WAFFLE_REDACT_HEADERS=X-My-Token node s
 | `set_breakpoints` | 完整取代單一裝置的回應斷點規則，空陣列表示全部停用。 | `rules`、`deviceId?` |
 | `resolve_breakpoint` | 放行並選擇性修改回應，或中止暫停中的請求。 | `id`、`action`（`resume`、`abort`）、`deviceId?`、`status?`、`headers?`、`body?` |
 
-每筆 HTTP 請求與對應的回應分別記錄為兩則訊息，並共用同一個 ID。依方法、狀態碼、URL 或使用者 ID 篩選時，工具會在同一台裝置上找出對應的請求與回應。
+每筆 HTTP 請求與對應的回應分別記錄為兩則訊息，並共用同一個 ID。依方法、狀態碼或 URL 篩選時，工具會在同一台裝置上找出對應的請求與回應。
 
 以 `limit` 指定最近傳回的訊息筆數。如需查詢完整的請求與回應，請使用 `get_entry`。
 
-`bodyContains` 搜尋每則訊息的 HTTP 內容或 Socket 訊息內容。`event` 精確比對 Socket 事件名稱，`userId` 精確比對擷取當下的身分，空字串表示明確未設定。
+`bodyContains` 搜尋每則訊息的 HTTP 內容或 Socket 訊息內容。`event` 精確比對 Socket 事件名稱。
 
 查詢結果會保留圖片的 `bodyBase64`、截斷標記、延遲時間、錯誤資訊和 Socket 標籤。大型圖片可能使回傳內容超過 MCP 用戶端的訊息大小限制。
 

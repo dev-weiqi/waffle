@@ -49,7 +49,7 @@ The device sends this message when it connects.
 
 ### `http-request`
 
-The request and response are separate messages with the same ID. Older SDKs could include `userId`. Current SDKs do not capture it.
+The request and response are separate messages with the same ID.
 
 ```json
 {
@@ -64,8 +64,7 @@ The request and response are separate messages with the same ID. Older SDKs coul
   "bodySize": 0,
   "bodyTruncated": false,
   "library": "okhttp",
-  "timestamp": 0,
-  "userId": "user-7"
+  "timestamp": 0
 }
 ```
 
@@ -325,7 +324,7 @@ Returns a read-only snapshot. The `entries` array contains one `deviceId` and `m
 | Optional parameters | Behavior |
 | --- | --- |
 | `deviceId`, `appId`, `id`, `type` | Filter by device, app, message ID, or traffic type (`http` or `socket`). |
-| `method`, `status`, `urlContains`, `userId` | Match HTTP requests and their responses within the same device. |
+| `method`, `status`, `urlContains` | Match HTTP requests and their responses within the same device. |
 | `event`, `connectionId` | Filter Socket events and their acknowledgments by event name or connection. |
 | `bodyContains` | Search the body, payload, or params of each message. |
 | `limit` | Return the last N messages after filtering. |
