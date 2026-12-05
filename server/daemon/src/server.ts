@@ -114,7 +114,7 @@ function sendMocksToDevice(deviceId: string) {
   const device = devices.get(deviceId)
   if (!device?.connected) return
   const merged = stripUiOnlyFields(mocksFor(deviceId), device.info.capabilities)
-  const revision = mockSync.sent(deviceId, merged)
+  const revision = mockSync.sent(deviceId, merged, device.ws)
   device.ws.send(JSON.stringify({ type: 'mock-rules', http: merged.http, socket: merged.socket, revision }))
 }
 

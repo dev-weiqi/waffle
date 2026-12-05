@@ -170,6 +170,20 @@ const cleanupRevision = sync.sent('d1', { http: [], socket: [] })
 sync.receive('d1', { type: 'mock-rules-applied', revision: cleanupRevision })
 assertEqual(sync.status('d1', ['owned'], true).ready, true, 'cleanup ACK confirms removal')
 
+// A plugin registering a capability makes the SDK repeat hello on the same connection.
+const connection = {}
+const rules = { http: [{ id: 'first' }], socket: [] }
+const announced = sync.sent('d2', rules, connection)
+sync.receive('d2', { type: 'mock-rules-applied', revision: announced })
+assertEqual(sync.sent('d2', { http: [{ id: 'first' }], socket: [] }, connection), announced, 'repeated hello with identical rules keeps the revision')
+assertEqual(sync.status('d2', ['first'], false).ready, true, 'readiness survives the repeated hello')
+sync.receive('d2', { type: 'mock-hit', revision: announced, ruleId: 'first' })
+assertEqual(sync.status('d2', ['first'], false).hits.length, 1, 'a hit in flight during the repeated hello is kept')
+assertEqual(sync.sent('d2', { http: [{ id: 'first', status: 500 }], socket: [] }, connection) === announced, false, 'changed rules get a new revision')
+const changed = sync.sent('d2', rules, connection)
+assertEqual(sync.sent('d2', rules, {}) === changed, false, 'a new connection gets a new revision')
+assertEqual(sync.sent('d2', rules) === sync.sent('d2', rules), false, 'sends without a connection always get a new revision')
+
 const sequenceRules = { http: [{ id: 'sequence', sequence: { steps: [{ status: 503 }, { status: 200 }], onExhausted: 'last' } }], socket: [] }
 assertEqual(stripUiOnlyFields(sequenceRules).http.length, 0, 'old SDK never receives sequence as a static mock')
 assertEqual(stripUiOnlyFields(sequenceRules, ['http-sequences']).http.length, 1, 'capable SDK receives sequence')

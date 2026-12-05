@@ -5,12 +5,18 @@ import type { Mocks } from './mockStore.js'
 export function createMockSync() {
   const evidenceStartedAt = Date.now()
   let historyTruncated = false
-  const states = new Map<string, { revision: string; acknowledged: boolean; ruleIds: string[] }>()
+  const states = new Map<string, { revision: string; acknowledged: boolean; ruleIds: string[]; connection?: object; sent: string }>()
   const hits: Array<{ deviceId: string; ruleId: string; revision: string; timestamp: number; stepIndex?: number; entryId?: string }> = []
   return {
-    sent(deviceId: string, mocks: Mocks) {
+    sent(deviceId: string, mocks: Mocks, connection?: object) {
+      const sent = JSON.stringify(mocks)
+      const previous = states.get(deviceId)
+      // The SDK repeats hello on the same connection when a plugin registers a capability.
+      // Identical rules keep their revision, or hits already in flight would be dropped as stale.
+      if (connection && previous?.connection === connection && previous.sent === sent) return previous.revision
       const revision = randomUUID()
-      states.set(deviceId, { revision, acknowledged: false, ruleIds: [...mocks.http, ...mocks.socket].map(r => (r as { id: string }).id) })
+      states.set(deviceId, { revision, acknowledged: false, connection, sent,
+        ruleIds: [...mocks.http, ...mocks.socket].map(r => (r as { id: string }).id) })
       return revision
     },
     disconnect(deviceId: string) { states.delete(deviceId) },

@@ -403,8 +403,12 @@ A hit means rule selection, not successful response completion or UI verificatio
 These are daemon control messages, not traffic rows.
 
 The daemon accepts only the current
-WebSocket session and current synchronization revision; reconnect and subsequent sends
-invalidate prior ACKs.
+WebSocket session and current synchronization revision; a reconnect or a send with
+changed rules invalidates prior ACKs.
+
+Sending identical rules again on the same session keeps the revision. This happens when
+the SDK repeats `hello` after a plugin registers a capability, and it keeps hits already
+in flight from being dropped.
 
 At most 1000 recent hits are retained in memory, not across daemon
 restarts. Old SDKs ignore revision and are explicitly reported as unsupported.
