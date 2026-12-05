@@ -9,6 +9,8 @@ import * as updater from './updater.mjs'
 const handlers = new Map()
 const loads = []
 const states = []
+let settings = '{}'
+const lifecycle = []
 let boot
 let starts = 0
 let failingStart = 2
@@ -24,6 +26,8 @@ const replacements = {
   electron: {
     app: {
       isPackaged: true,
+      relaunch: () => lifecycle.push('relaunch'),
+      quit: () => lifecycle.push('quit'),
       getPath: () => '/test-user-data',
       whenReady: () => ({ then: callback => { boot = callback } }),
       on() {},
@@ -33,7 +37,7 @@ const replacements = {
     ipcMain: { on() {}, handle: (name, callback) => handlers.set(name, callback) },
     shell: {},
   },
-  'node:fs/promises': { readFile: async () => '{}', writeFile: async () => {} },
+  'node:fs/promises': { readFile: async () => settings, writeFile: async (_, value) => { settings = value } },
   './launcher.mjs': {
     ...launcher,
     bundledDaemonCwd: () => '/bundled',
@@ -76,4 +80,16 @@ failingStart = null
 assert.equal((await handlers.get('waffle:apply-update')(null, '0.6.13')).ok, true)
 assert.equal(loads.length, 2, 'a successful retry reloads into the updated daemon')
 assert.equal((await handlers.get('waffle:check-update')()).available, false)
+await handlers.get('waffle:restart')()
+assert.deepEqual(lifecycle, [])
+const activePort = Number(new URL(loads[0]).port)
+const nextPort = activePort === 9092 ? 9093 : 9092
+await handlers.get('waffle:set-port')(null, nextPort)
+assert.equal((await handlers.get('waffle:get-config')()).port, nextPort)
+if (process.env.PORT == null) {
+  await handlers.get('waffle:restart')()
+  assert.deepEqual(lifecycle, ['relaunch', 'quit'])
+} else {
+  await assert.rejects(handlers.get('waffle:restart')(), /Unset PORT/)
+}
 console.log('main.test: all assertions passed')

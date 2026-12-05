@@ -66,7 +66,16 @@ function installIpc() {
   ipcMain.on('waffle:find-stop', () => {
     mainWindow?.webContents.stopFindInPage('clearSelection')
   })
-  ipcMain.handle('waffle:get-config', async () => ({ port }))
+  const savedPort = async () => normalizePort((await readConfig()).port, port)
+  ipcMain.handle('waffle:get-config', async () => ({ port: await savedPort() }))
+  ipcMain.handle('waffle:restart', async () => {
+    if (updating) throw new Error('An update is in progress')
+    if (await savedPort() === port) return
+    if (process.env.PORT != null) throw new Error('Unset PORT before restarting Waffle')
+    await new Promise(resolve => setTimeout(resolve, 800))
+    app.relaunch()
+    app.quit()
+  })
   ipcMain.handle('waffle:set-port', async (_event, value) => {
     const nextPort = normalizePort(value, port)
     await writeConfig({ ...(await readConfig()), port: nextPort })

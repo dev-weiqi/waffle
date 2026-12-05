@@ -58,6 +58,7 @@ if (new URLSearchParams(window.location.search).has('demo-update') && !window.wa
 declare global {
   interface Window {
     waffleDesktop?: {
+      restart?: () => Promise<void>
       macTitleBar?: boolean
       getConfig: () => Promise<{ port?: number }>
       setPort: (port: number) => Promise<{ port: number; restartRequired: boolean }>
@@ -136,6 +137,8 @@ export default function App() {
   const [desktopPort, setDesktopPort] = useState(Number.isFinite(initialPort) ? initialPort : 9091)
   const [portDraft, setPortDraft] = useState(String(Number.isFinite(initialPort) ? initialPort : 9091))
   const [portSaving, setPortSaving] = useState(false)
+  const [restartingPort, setRestartingPort] = useState(false)
+  const restartPending = !!window.waffleDesktop?.restart && desktopPort !== initialPort && portDraft === String(desktopPort)
   const [portNotice, setPortNotice] = useState<string | null>(null)
   // desktop-only in-app update: offered → downloading → relaunching (window reloads) | failed
   const [update, setUpdate] = useState<{ version: string; phase: 'offer' | 'downloading' | 'relaunching' | 'failed'; error?: string } | null>(null)
@@ -264,7 +267,11 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!showSettings) return
+    if (!showSettings) {
+      setPortDraft(String(desktopPort))
+      setPortNotice(null)
+      return
+    }
     let cancelled = false
     void refreshAdbStatus(() => !cancelled)
     const closeOnOutsideClick = (event: MouseEvent) => {
@@ -275,7 +282,7 @@ export default function App() {
       cancelled = true
       document.removeEventListener('mousedown', closeOnOutsideClick, true)
     }
-  }, [showSettings])
+  }, [showSettings, desktopPort])
 
   // ←/→ cycle the tabs (↑/↓ walk list rows inside a view); form fields keep their arrows
   useEffect(() => {
@@ -480,7 +487,7 @@ export default function App() {
       const result = await window.waffleDesktop.setPort(port)
       setDesktopPort(result.port)
       setPortDraft(String(result.port))
-      setPortNotice(result.restartRequired ? 'Restart Waffle to use this port' : 'Port unchanged')
+      setPortNotice(result.restartRequired ? null : 'Port unchanged')
     } catch (e) {
       setPortNotice(e instanceof Error ? e.message : String(e))
     } finally {
@@ -610,10 +617,21 @@ export default function App() {
                       onChange={e => { setPortDraft(e.target.value); setPortNotice(null) }}
                     />
                   </label>
-                  <button onClick={savePort} disabled={portSaving || portDraft === String(desktopPort)}>
+                  {restartPending ? <button disabled={portSaving} onClick={async () => {
+                    setPortSaving(true)
+                    try {
+                      setRestartingPort(true)
+                      await window.waffleDesktop?.restart?.()
+                    } catch (e) {
+                      setPortNotice(e instanceof Error ? e.message : String(e))
+                    } finally {
+                      setPortSaving(false)
+                      setRestartingPort(false)
+                    }
+                  }}>Restart</button> : <button onClick={savePort} disabled={portSaving || !parsePortInput(portDraft) || parsePortInput(portDraft) === desktopPort}>
                     {portSaving ? 'Saving...' : 'Save'}
-                  </button>
-                  {portNotice && <div className="settings-port-note">{portNotice}</div>}
+                  </button>}
+                  {(portNotice || restartPending) && <div className="settings-port-note">{portNotice || 'Restart Waffle to use this port'}</div>}
                 </div>
                 <div className="settings-adb" data-status={adbStatus}>
                   <div className="settings-adb-head">
@@ -682,6 +700,8 @@ export default function App() {
           )}
         </div>
       )}
+
+      {restartingPort && <RelaunchOverlay />}
 
       {updatedTo && (
         <div className="update-toast" role="status"><Icon name="check" /> Updated to {updatedTo}</div>
