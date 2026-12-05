@@ -119,6 +119,7 @@ const page = await browser.newPage({ viewport: { width: 1480, height: 746 }, dev
 // a roomier detail pane, so the toolbar and body clear the window edge instead of clipping
 await page.addInitScript(() => {
   window.waffleDesktop = { macTitleBar: true, getConfig: async () => ({}) }
+  localStorage.setItem('waffle-tab', 'all')
   localStorage.setItem('waffle-device', 'previewpx9')
   localStorage.setItem('waffle-detail-w', '620')
 })
@@ -129,7 +130,7 @@ await page.getByRole('button', { name: /Pixel 9 Pro/ }).waitFor()
 await sleep(500)
 // staged marketing shot: the destructive device button is real UI but off-topic noise here
 await page.evaluate(() => document.querySelector('.topbar button.ghost.danger')?.remove())
-await page.locator('.list-scroll tbody tr').first().click()
+await page.getByRole('table', { name: 'Traffic timeline' }).getByText('/api/users/722', { exact: true }).click()
 await sleep(600)
 await page.locator('.mac-titlebar').waitFor()
 await page.locator('tr[data-latest]:visible:not([data-selected])').getByTitle('Latest').waitFor()
@@ -158,7 +159,7 @@ const wrapper = `<!doctype html><meta charset="utf-8"><style>
 </style>
 <div class="hero">
   <img src="data:image/svg+xml;base64,${svg.toString('base64')}">
-  <h1>Waffle Monitor</h1><span>live requests, response bodies, cURL, and one-click mocks</span>
+  <h1>Waffle Monitor</h1><span>HTTP requests and Socket events in one timeline</span>
 </div>
 <div class="win">
   <div class="window-controls">

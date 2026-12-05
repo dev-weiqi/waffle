@@ -11,7 +11,7 @@
 
 Waffle 擷取 App 的 HTTP 與 Socket 流量，可透過瀏覽器介面或 MCP 用戶端檢查請求、事件與回應，並設定模擬規則。
 
-![Waffle API 流量面板](docs/assets/waffle-api-preview.png)
+![Waffle Timeline 同時顯示 HTTP 請求與 Socket 事件](docs/assets/waffle-api-preview.png)
 
 我們原先使用 [Flipper](https://github.com/facebook/flipper) 檢視網路流量。Android 導入 [16 KB 記憶體分頁](https://developer.android.com/guide/practices/page-sizes) 時，既有的 Flipper 整合遇到相容性問題。由於 Flipper 已封存並停止維護，我們開發 Waffle，取代 Flipper 在網路流量檢視與回應模擬上的用途。
 
