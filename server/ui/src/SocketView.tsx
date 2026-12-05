@@ -1,3 +1,4 @@
+import type { TrafficTarget } from './AllTrafficView'
 import { Icon } from './Icon'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SocketConn, SocketMockRule, SocketRow } from './state'
@@ -8,7 +9,7 @@ import { fmtSize, urlParts, jsonObjectCondition, newRuleId, socketAckMockFromEve
 import { MockAction } from './MockAction'
 import { useDetailWidth, useFollowLatestRow, useListKeys, useUnreadRows } from './hooks'
 import { JsonView } from './JsonView'
-import { CopyButton, Highlight, KV, RowMenu, ScrollToBottomButton, Section, SlidersIcon, SortIcon, TrafficColumns, TrafficTime, TrafficVerb } from './HttpView'
+import { CopyButton, Highlight, KV, RowMenu, ScrollToBottomButton, Section, MocksButton, SortIcon, TrafficColumns, TrafficTime, TrafficVerb } from './HttpView'
 import { decodeEngineIoFrame, displayEventName, frameLabel } from './engineio'
 
 /** socket.io lifecycle events (io.socket Socket/Manager EVENT_* constants), tinted red in the list */
@@ -22,8 +23,12 @@ export function AckLabel({ mocked }: { mocked?: boolean }) {
   return <span className="ack-label" title={mocked ? 'Mock acknowledgment received' : 'Acknowledgment received'}>Ack</span>
 }
 
-export function SocketView({ active, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, events, allRows, unreadScope, onUnreadChange, query, conns, connUrls, deviceId, eventFilter, onEventFilterChange, onMockAck, onPushPrefill, onClear }: {
+export function SocketView({ active, combined, target, selectedId, setSelectedId, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, events, allRows, unreadScope, onUnreadChange, query, conns, connUrls, deviceId, eventFilter, onEventFilterChange, onMockAck, onPushPrefill, onClear }: {
   active: boolean
+  combined: boolean
+  target: TrafficTarget | null
+  selectedId: string | null
+  setSelectedId: (id: string | null) => void
   followLatest: boolean
   emptyState: TrafficEmptyProps
   events: SocketRow[]
@@ -43,7 +48,6 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
   onPushPrefill: (prefill: { connectionId: string; event: string; payload: string }) => void
   onClear: () => void
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; row: SocketRow } | null>(null)
   const menuEvent = menu ? displayEventName(menu.row.transport, menu.row.event, menu.row.payload, menu.row.label) : ''
   const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('waffle-sort-socket') === 'desc')
@@ -60,7 +64,15 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
     return counts
   }, [events])
   const filtered = useMemo(() => connFilter ? events.filter(e => e.connectionId === connFilter) : events, [events, connFilter])
-  useUnreadRows(allRows, filtered, active, unreadScope, onUnreadChange)
+  useEffect(() => {
+    if (!target) return
+    setConnFilter(null)
+    const row = events.find(r => r.id === target.id)
+    setMenu(target.menu && row ? { ...target.menu, row } : null)
+    // A combined-list click opens the menu once, even while new traffic arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target])
+  useUnreadRows(allRows, filtered, active || combined, unreadScope, onUnreadChange)
   const sorted = sortDesc ? [...filtered].reverse() : filtered
 
   // the filtered connection can die (or the device can change) — don't stay stuck on an invisible filter
@@ -69,7 +81,7 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conns, deviceId, connFilter])
   const ids = useMemo(() => sorted.map(e => e.id), [sorted])
-  useListKeys(ids, selectedId, setSelectedId, active)
+  useListKeys(ids, selectedId, setSelectedId, active && !combined)
   const [detailWidth, startDetailDrag] = useDetailWidth()
   const listRef = useRef<HTMLDivElement>(null)
   const stickBottom = useRef(true)
@@ -83,18 +95,15 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
     if (el) setShowScrollToBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 1)
   }, [events.length, filtered.length, selectedId, sortDesc, active])
 
-  useFollowLatestRow(allRows, filtered, active && followLatest && !menu, unreadScope, setSelectedId, listRef)
+  useFollowLatestRow(allRows, filtered, active && !combined && followLatest && !menu, unreadScope, setSelectedId, listRef)
 
   return (
     <div className="split" hidden={!active} style={{ ['--detail-w' as string]: `${detailWidth}px` }}>
-      <div className="list-pane">
+      {!combined && <div className="list-pane">
         <div className="panel-toolbar">
           <span className="dim">Socket events</span>
           <span className="spacer" />
-          <button className="pill-btn mocks-btn" data-active={mockCount > 0 ? 'true' : 'false'}
-            title="Socket Mocks (⌘M)" aria-keyshortcuts="Meta+M" disabled={!onOpenMocks} onClick={onOpenMocks}>
-            <SlidersIcon />Socket Mocks<span className="mocks-enabled-count">{mockCount} / {mockTotal} enabled</span>
-          </button>
+          <MocksButton label="Socket Mocks" enabled={mockCount} total={mockTotal} onOpen={onOpenMocks} shortcut />
           <button className="clear-btn" disabled={events.length === 0} onClick={onClear}>Clear Socket</button>
         </div>
         {liveConns.length > 0 && (
@@ -184,7 +193,7 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
             if (el) el.scrollTo({ top: el.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
           }} />
         )}
-      </div>
+      </div>}
 
       {active && menu && <RowMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
         { label: 'Copy event name', text: (menu.row.transport === 'ktor-ws' ? decodeEngineIoFrame(menu.row.payload)?.eventName : null) ?? menu.row.event, icon: 'event' },

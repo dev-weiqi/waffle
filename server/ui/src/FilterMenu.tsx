@@ -2,18 +2,42 @@ import { Icon } from './Icon'
 import { useEffect, useId, useRef, useState } from 'react'
 import { addFilterValue, addOrEnableValue, filterActive, setAllEnabled, type TrafficFilter } from './trafficFilter'
 
-/** Funnel button for a column header; opens a popover managing that column's noise filter. */
-export function FilterMenu({ title, filter, onChange, placeholder, selectionValue, pinnedValues = [] }: {
-  title: string
+interface FilterOptions {
   filter: TrafficFilter
   onChange: (filter: TrafficFilter) => void
   pinnedValues?: string[]
   placeholder: string
-  /** the value of the currently selected row, fed to "From selection" */
   selectionValue?: string | null
+}
+
+type Scope = 'http' | 'socket'
+
+export function ScopedFilterMenu({ title, preferred, http, socket }: {
+  title: string
+  preferred: Scope
+  http: FilterOptions & { label: string }
+  socket: FilterOptions & { label: string }
+}) {
+  const [scope, setScope] = useState<Scope>(preferred)
+  return <FilterMenu {...(scope === 'http' ? http : socket)} title={title}
+    active={filterActive(http.filter) || filterActive(socket.filter)}
+    onOpening={() => setScope(preferred)}
+    scopes={(['http', 'socket'] as const).map(kind => <button type="button" key={kind}
+      aria-pressed={scope === kind} onClick={() => setScope(kind)}>
+      <Icon name={kind === 'http' ? 'globe' : 'websocket'} size={14} />
+      {kind === 'http' ? http.label : socket.label}
+    </button>)} />
+}
+
+export function FilterMenu({ title, filter, onChange, placeholder, selectionValue, pinnedValues = [], active, onOpening, scopes }: FilterOptions & {
+  title: string
+  active?: boolean
+  onOpening?: () => void
+  scopes?: React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState('')
+  useEffect(() => setDraft(''), [placeholder])
   const hintId = useId()
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
   const rootRef = useRef<HTMLSpanElement>(null)
@@ -49,7 +73,7 @@ export function FilterMenu({ title, filter, onChange, placeholder, selectionValu
   }, [open])
 
   const toggleOpen = () => {
-    if (!open) updatePosition()
+    if (!open) { onOpening?.(); updatePosition() }
     setOpen(v => !v)
   }
 
@@ -61,13 +85,14 @@ export function FilterMenu({ title, filter, onChange, placeholder, selectionValu
 
   return (
     <span className="filter-anchor" ref={rootRef}>
-      <button className="ghost table-header-control filter-btn" data-on={filterActive(filter) || undefined}
+      <button className="ghost table-header-control filter-btn" data-on={(active ?? filterActive(filter)) || undefined}
         title={`Filter by ${title}`} aria-expanded={open} onClick={toggleOpen}>
         {title}
         <Icon name="filter" size={13} />
       </button>
       {open && pos && (
         <div className="filter-pop" ref={popRef} style={{ top: pos.top, left: pos.left }}>
+          {scopes && <div className="filter-scopes" role="group" aria-label="Filter scope">{scopes}</div>}
           <div className="filter-add">
             <input ref={inputRef} className="mono" placeholder={placeholder} value={draft} autoFocus aria-describedby={hintId}
               onChange={e => setDraft(e.target.value)}

@@ -1321,7 +1321,9 @@ summary:has(> .summary-chevron) { list-style: none; }
 summary:has(> .summary-chevron)::-webkit-details-marker { display: none; }
 details[open] > summary > .summary-chevron { transform: rotate(90deg); }
 
-.http-grid, .socket-grid { table-layout: fixed; min-width: 600px; }
+.all-tools { flex-wrap: wrap; }
+.all-content > .split:not([hidden]) { display: contents; }
+.http-grid, .socket-grid, .all-grid { table-layout: fixed; min-width: 600px; }
 table.grid th button.table-header-control { padding-inline: 0; border-inline-width: 0; font: inherit; }
 table.grid th.num { text-align: right; }
 table.grid tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--accent); }
@@ -1346,5 +1348,10 @@ table.grid tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--acce
 .traffic-name { font-weight: 500; line-height: 1.4; }
 .traffic-activity .traffic-name { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .traffic-result, table.grid .num { font-variant-numeric: tabular-nums; }
+.filter-scopes { display: flex; gap: 3px; padding: 3px; border-radius: 6px; background: var(--bg-alt); }
+.filter-scopes button { flex: 1; display: inline-flex; gap: 6px; align-items: center; justify-content: center;
+  padding: 5px 8px; border: 0; background: transparent; color: var(--text-dim); }
+.filter-scopes button[aria-pressed=true] { background: var(--bg-panel); color: var(--text); box-shadow: 0 1px 3px #0002; }
+
 .traffic-verb > .verb-text { overflow: hidden; text-overflow: ellipsis; }
 table.grid .method-cell { padding-right: 0; }

@@ -1,3 +1,4 @@
+import type { TrafficTarget } from './AllTrafficView'
 import { Icon } from './Icon'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { BreakpointRule, HttpMockRule, HttpRow, PausedHit } from './state'
@@ -37,11 +38,13 @@ function sniffImageMime(base64: string): string {
   return 'image/png'
 }
 
-/** Leading icon of the Mocks entry buttons (both panels) — matches the modal's control theme. */
-export function SlidersIcon() {
-  return (
-    <Icon name="sliders" size={15} />
-  )
+export function MocksButton({ label, enabled, total, onOpen, shortcut }: {
+  label: string; enabled: number; total: number; onOpen?: () => void; shortcut?: boolean
+}) {
+  return <button className="pill-btn mocks-btn" data-active={enabled > 0}
+    title={shortcut ? label + ' (⌘M)' : label} aria-keyshortcuts={shortcut ? 'Meta+M' : undefined} disabled={!onOpen} onClick={onOpen}>
+    <Icon name="sliders" size={15} />{label}<span className="mocks-enabled-count">{enabled} / {total} enabled</span>
+  </button>
 }
 
 export function SortIcon({ descending }: { descending: boolean }) {
@@ -60,8 +63,12 @@ export function ScrollToBottomButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function HttpView({ active, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, rows, allRows, unreadScope, onUnreadChange, query, pausedHits, urlFilter, onUrlFilterChange, armedBreakpoints, onMock, onSetBreakpoint, onResolve, onDisarmAll, onClear }: {
+export function HttpView({ active, combined, target, selectedId, setSelectedId, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, rows, allRows, unreadScope, onUnreadChange, query, pausedHits, urlFilter, onUrlFilterChange, armedBreakpoints, onMock, onSetBreakpoint, onResolve, onDisarmAll, onClear }: {
   active: boolean
+  combined: boolean
+  target: TrafficTarget | null
+  selectedId: string | null
+  setSelectedId: (id: string | null) => void
   followLatest: boolean
   emptyState: TrafficEmptyProps
   rows: HttpRow[]
@@ -82,7 +89,6 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   onDisarmAll: () => void
   onClear: () => void
 }) {
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('waffle-sort-http') === 'desc')
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [menu, setMenu] = useState<{ x: number; y: number; row: HttpRow } | null>(null)
@@ -90,7 +96,14 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   const selected = rows.find(r => r.id === selectedId) ?? null
   const listRef = useRef<HTMLDivElement>(null)
   const stickBottom = useRef(true)
-  useUnreadRows(allRows, rows, active, unreadScope, onUnreadChange)
+  useEffect(() => {
+    if (!target) return
+    const row = rows.find(r => r.id === target.id)
+    setMenu(target.menu && row ? { ...target.menu, row } : null)
+    // A combined-list click opens the menu once, even while new traffic arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target])
+  useUnreadRows(allRows, rows, active || combined, unreadScope, onUnreadChange)
 
   // a paused hit shares its request's id, so mark that row as blocked in place rather than
   // showing a duplicate. Only hits with no row yet (e.g. after Clear) get pinned to the top.
@@ -100,7 +113,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
   // rows arrive in chronological order; reversing yields newest-first
   const sorted = useMemo(() => (sortDesc ? [...rows].reverse() : rows), [rows, sortDesc])
   const ids = useMemo(() => sorted.map(r => r.id), [sorted])
-  useListKeys(ids, selectedId, setSelectedId, active)
+  useListKeys(ids, selectedId, setSelectedId, active && !combined)
   const filePattern = menu ? fileExtensionPattern(menu.row.url) : null
   const [detailWidth, startDetailDrag] = useDetailWidth()
 
@@ -113,7 +126,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
     if (el) setShowScrollToBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 1)
   }, [rows.length, selectedId, sortDesc, active])
 
-  useFollowLatestRow(allRows, rows, active && followLatest && !selectedHit && !menu, unreadScope, setSelectedId, listRef)
+  useFollowLatestRow(allRows, rows, active && !combined && followLatest && !selectedHit && !menu, unreadScope, setSelectedId, listRef)
 
   // debugger-style focus: jump to a freshly paused response, and after resolving the selected one
   // jump to the next still-paused response so you can work through them.
@@ -138,7 +151,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
 
   return (
     <div className="split" hidden={!active} style={{ ['--detail-w' as string]: `${detailWidth}px` }}>
-      <div className="list-pane">
+      {!combined && <div className="list-pane">
         <div className="panel-toolbar">
           <span className="dim">API traffic</span>
           {pausedHits.length > 0 && <span className="badge bp-paused bp-blink"><Icon name="breakpoint" /> {pausedHits.length} paused</span>}
@@ -171,10 +184,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
             </div>
           )}
           <span className="spacer" />
-          <button className="pill-btn mocks-btn" data-active={mockCount > 0 ? 'true' : 'false'}
-            title="HTTP Mocks (⌘M)" aria-keyshortcuts="Meta+M" disabled={!onOpenMocks} onClick={onOpenMocks}>
-            <SlidersIcon />HTTP Mocks<span className="mocks-enabled-count">{mockCount} / {mockTotal} enabled</span>
-          </button>
+          <MocksButton label="HTTP Mocks" enabled={mockCount} total={mockTotal} onOpen={onOpenMocks} shortcut />
           <button className="clear-btn" disabled={rows.length === 0} onClick={onClear}>Clear API</button>
         </div>
         <div
@@ -221,7 +231,7 @@ export function HttpView({ active, followLatest, emptyState, mockCount, mockTota
             if (el) el.scrollTo({ top: el.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
           }} />
         )}
-      </div>
+      </div>}
 
       {active && menu && <RowMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
         { label: 'Copy cURL', text: toCurl(menu.row), icon: 'curl' },

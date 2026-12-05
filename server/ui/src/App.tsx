@@ -1,3 +1,5 @@
+import { ScopedFilterMenu } from './FilterMenu'
+import { AllTrafficView, type TrafficKind, type TrafficTarget } from './AllTrafficView'
 import { Icon } from './Icon'
 import { useEffect, useMemo, useReducer, useRef, useState, useDeferredValue } from 'react'
 import {
@@ -15,16 +17,21 @@ import {
 import { parsePortInput } from './desktopPort'
 import { filterActive, loadFilter, passesFilter, saveFilter, setAllEnabled, type TrafficFilter } from './trafficFilter'
 import { displayEventName } from './engineio'
+import { useUnreadRows } from './hooks'
 import { useConfirm } from './Confirm'
 import { newRuleId } from './util'
-import { HttpView } from './HttpView'
+import { HttpView, MocksButton } from './HttpView'
 import { SocketView } from './SocketView'
 import { HttpIcon, MocksView, SocketIcon } from './MocksView'
 import { FindBar } from './FindBar'
 import { DevicePicker } from './DevicePicker'
 
-type Tab = 'http' | 'socket'
+type Tab = TrafficKind | 'all'
 type PushPrefill = { connectionId: string; event: string; payload: string }
+
+function trafficIds(http: readonly { id: string }[], socket: readonly { id: string }[]) {
+  return [...http.map(row => ({ id: 'http:' + row.id })), ...socket.map(row => ({ id: 'socket:' + row.id }))]
+}
 
 declare const __APP_VERSION__: string
 const APP_VERSION = __APP_VERSION__
@@ -65,14 +72,40 @@ declare global {
 }
 
 
+function useDeviceFilter(name: string, deviceId: string) {
+  const key = 'waffle-filter-' + name + ':' + deviceId
+  const [saved, setSaved] = useState(() => ({ key, value: loadFilter(key, localStorage) }))
+  const value = saved.key === key ? saved.value : loadFilter(key, localStorage)
+  return [value, (next: TrafficFilter) => {
+    saveFilter(key, next, localStorage)
+    setSaved({ key, value: next })
+  }] as const
+}
+
 export default function App() {
   const [state, dispatch] = useReducer(reducer, initialState)
   const confirm = useConfirm()
-  const [tab, setTab] = useState<Tab>(() =>
-    localStorage.getItem('waffle-tab') === 'socket' ? 'socket' : 'http')
+  const [tab, setTab] = useState<Tab>(() => {
+    const saved = localStorage.getItem('waffle-tab')
+    return saved === 'all' || saved === 'socket' ? saved : 'http'
+  })
+  const tabsRef = useRef<HTMLElement>(null)
+  const [workspace, setWorkspace] = useState<TrafficKind>('http')
+  const activeKind = tab === 'all' ? workspace : tab
+  const [target, setTarget] = useState<TrafficTarget | null>(null)
+  const [httpId, setHttpId] = useState<string | null>(null)
+  const [socketId, setSocketId] = useState<string | null>(null)
+  const combinedIds = useMemo(() => trafficIds(state.http, state.socketEvents), [state.http, state.socketEvents])
+  function openTraffic(next: TrafficTarget) {
+    setWorkspace(next.kind)
+    setTarget(next)
+    if (next.kind === 'http') setHttpId(next.id)
+    else setSocketId(next.id)
+  }
   const [mocksOpen, setMocksOpen] = useState<null | 'http' | 'socket'>(null)
   const [deviceId, setDeviceId] = useState<string>(() => localStorage.getItem('waffle-device') ?? '')
   const [httpUnread, setHttpUnread] = useState(0)
+  const [timelineUnread, setTimelineUnread] = useState(0)
   const [socketUnread, setSocketUnread] = useState(0)
   const [streamVersion, setStreamVersion] = useState(0)
   const unreadScope = `${deviceId}:${streamVersion}`
@@ -114,20 +147,10 @@ export default function App() {
   // per-column noise filters (URL / socket event) — per device like mocks, remembered across
   // sessions. Saved through the setters (not an effect) so a device switch can never write one
   // device's filter under another's key.
-  const [httpFilter, setHttpFilterState] = useState(() => loadFilter(`waffle-filter-http:${deviceId}`, localStorage))
-  const [socketFilter, setSocketFilterState] = useState(() => loadFilter(`waffle-filter-socket:${deviceId}`, localStorage))
-  useEffect(() => {
-    setHttpFilterState(loadFilter(`waffle-filter-http:${deviceId}`, localStorage))
-    setSocketFilterState(loadFilter(`waffle-filter-socket:${deviceId}`, localStorage))
-  }, [deviceId])
-  const setHttpFilter = (filter: TrafficFilter) => {
-    setHttpFilterState(filter)
-    saveFilter(`waffle-filter-http:${deviceId}`, filter, localStorage)
-  }
-  const setSocketFilter = (filter: TrafficFilter) => {
-    setSocketFilterState(filter)
-    saveFilter(`waffle-filter-socket:${deviceId}`, filter, localStorage)
-  }
+  const [httpFilter, setHttpFilter] = useDeviceFilter('http', deviceId)
+  const [socketFilter, setSocketFilter] = useDeviceFilter('socket', deviceId)
+  const [methodFilter, setMethodFilter] = useDeviceFilter('all-method', deviceId)
+  const [connectionFilter, setConnectionFilter] = useDeviceFilter('all-connection', deviceId)
 
   useEffect(() => connectStream(action => {
     // Initial history and reconnect snapshots establish a fresh baseline.
@@ -247,16 +270,19 @@ export default function App() {
 
   // ←/→ cycle the tabs (↑/↓ walk list rows inside a view); form fields keep their arrows
   useEffect(() => {
-    const TABS: Tab[] = ['http', 'socket']
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+      if (e.defaultPrevented || document.querySelector('[aria-modal="true"]')) return
+      const buttons = Array.from(tabsRef.current?.querySelectorAll('button') ?? [])
+      const current = buttons.findIndex(button => button.hasAttribute('data-active'))
+      if (current < 0) return
+      const step = e.key === 'ArrowRight' ? 1 : -1
+      const next = buttons[(current + step + buttons.length) % buttons.length]
       e.preventDefault()
-      setTab(cur => {
-        const i = TABS.indexOf(cur)
-        return TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]
-      })
+      next.focus({ preventScroll: true })
+      next.click()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -288,12 +314,12 @@ export default function App() {
       }
       else if (selectedDevice) {
         setShowSettings(false)
-        setMocksOpen(tab)
+        setMocksOpen(activeKind)
       }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
-  }, [tab, selectedDevice])
+  }, [activeKind, selectedDevice])
   const trafficContext = {
     device: selectedDevice,
     serverConnected: state.wsConnected,
@@ -332,7 +358,7 @@ export default function App() {
     return state.socketEvents.filter(r =>
       r.deviceId === deviceId &&
       (!filterOn || passesFilter(socketFilter, displayEventName(r.transport, r.event, r.payload, r.label))) &&
-      (!q || r.event.toLowerCase().includes(q) ||
+      (!q || displayEventName(r.transport, r.event, r.payload, r.label).toLowerCase().includes(q) || r.event.toLowerCase().includes(q) ||
         (r.label?.toLowerCase().includes(q) ?? false) ||
         (state.connUrls[r.connectionId]?.toLowerCase().includes(q) ?? false) ||
         r.payload.toLowerCase().includes(q)))
@@ -343,20 +369,20 @@ export default function App() {
     mockSource.current = { ruleId: rule.id, rowId: sourceId }
     setDeviceId(targetDeviceId)
     setPendingRule(rule)
-    setTab('http')
+    if (tab !== 'all') setTab('http')
     setMocksOpen('http')
   }
 
   const mockFromSocketEvent = (rule: SocketMockRule, targetDeviceId: string) => {
     setDeviceId(targetDeviceId)
     setPendingSocketRule(rule)
-    setTab('socket')
+    if (tab !== 'all') setTab('socket')
     setMocksOpen('socket')
   }
 
   const pushFromEvent = (prefill: PushPrefill) => {
     setPendingPush(prefill)
-    setTab('socket')
+    if (tab !== 'all') setTab('socket')
     setMocksOpen('socket')
   }
 
@@ -453,6 +479,33 @@ export default function App() {
     }
   }
 
+  const allHttp = useMemo(() => filteredHttp.filter(row => passesFilter(methodFilter, row.method)), [filteredHttp, methodFilter])
+  const allSocket = useMemo(() => filteredSocketEvents.filter(row =>
+    passesFilter(connectionFilter, state.connUrls[row.connectionId] || row.connectionId, 'url')
+  ), [filteredSocketEvents, connectionFilter, state.connUrls])
+  const visibleIds = useMemo(() => trafficIds(allHttp, allSocket), [allHttp, allSocket])
+  useUnreadRows(combinedIds, visibleIds, tab === 'all', unreadScope, setTimelineUnread)
+  const selectedHttp = workspace === 'http' ? allHttp.find(row => row.id === httpId) : undefined
+  const selectedSocket = workspace === 'socket' ? allSocket.find(row => row.id === socketId) : undefined
+  const mixedList = tab === 'all' ? <AllTrafficView http={allHttp} socket={allSocket} connections={state.connUrls}
+    workspace={workspace} onOpen={openTraffic} onClose={() => workspace === 'http' ? setHttpId(null) : setSocketId(null)}
+    selectedId={workspace === 'http' ? httpId : socketId} scope={unreadScope} followLatest={followLatest && !mocksOpen} allIds={combinedIds}
+    query={deferredSearch}
+    urlFilter={<ScopedFilterMenu title="Endpoint" preferred={workspace}
+      http={{ label: 'API URL', filter: httpFilter, onChange: setHttpFilter, placeholder: 'Request URL…', selectionValue: selectedHttp?.url }}
+      socket={{ label: 'Socket connection', filter: connectionFilter, onChange: setConnectionFilter, placeholder: 'Connection URL…',
+        selectionValue: selectedSocket && (state.connUrls[selectedSocket.connectionId] || selectedSocket.connectionId) }} />}
+    eventFilter={<ScopedFilterMenu title="Activity" preferred={workspace}
+      http={{ label: 'HTTP method', filter: methodFilter, onChange: setMethodFilter, placeholder: 'HTTP method…', selectionValue: selectedHttp?.method }}
+      socket={{ label: 'Socket event', filter: socketFilter, onChange: setSocketFilter, pinnedValues: ['ping', 'pong'], placeholder: 'Event name…',
+        selectionValue: selectedSocket && displayEventName(selectedSocket.transport, selectedSocket.event, selectedSocket.payload, selectedSocket.label) }} />}
+    toolbar={<>
+      <span className="dim">Timeline</span><span className="spacer" />
+      <MocksButton label="HTTP Mocks" enabled={selectedMocks.http.filter(r => r.enabled).length} total={selectedMocks.http.length} onOpen={selectedDevice ? () => setMocksOpen('http') : undefined} shortcut={workspace === 'http'} />
+      <MocksButton label="Socket Mocks" enabled={selectedMocks.socket.filter(r => r.enabled).length} total={selectedMocks.socket.length} onOpen={selectedDevice ? () => setMocksOpen('socket') : undefined} shortcut={workspace === 'socket'} />
+      <button className="clear-btn" disabled={!combinedIds.length && !state.pausedHits.length} onClick={() => void api.clearEntries()}>Clear All</button>
+    </>} /> : null
+
   return (
     <div className="app">
       {window.waffleDesktop?.macTitleBar && <div className="mac-titlebar">Waffle</div>}
@@ -485,7 +538,7 @@ export default function App() {
           onChange={e => setSearch(e.target.value)}
         />
 
-        <nav className="tabs">
+        <nav className="tabs" ref={tabsRef}>
           <button data-active={tab === 'http' || undefined} onClick={() => setTab('http')}
             aria-label={`API, ${filteredHttp.length} entries${tab !== 'http' && httpUnread ? `, ${httpUnread} new` : ''}`}
             title={tab !== 'http' && httpUnread ? `${httpUnread} new requests since last viewed` : undefined}>
@@ -497,6 +550,12 @@ export default function App() {
             title={tab !== 'socket' && socketUnread ? `${socketUnread} new events since last viewed` : undefined}>
             <SocketIcon /> Socket <span className="count">{filteredSocketEvents.length}</span>
             {tab !== 'socket' && socketUnread > 0 && <span className="tab-unread" aria-hidden="true">{socketUnread > 99 ? '99+' : socketUnread}</span>}
+          </button>
+          <button data-active={tab === 'all' || undefined} onClick={() => setTab('all')}
+            aria-label={`Timeline, ${visibleIds.length} entries${timelineUnread ? `, ${timelineUnread} new` : ''}`}
+            title={timelineUnread ? `${timelineUnread} new entries since last viewed` : undefined}>
+            <Icon name="timeline" className="section-icon" /> Timeline <span className="count">{visibleIds.length}</span>
+            {timelineUnread > 0 && <span className="tab-unread" aria-hidden="true">{timelineUnread > 99 ? '99+' : timelineUnread}</span>}
           </button>
         </nav>
 
@@ -622,8 +681,10 @@ export default function App() {
         <div className="update-toast" role="status"><Icon name="check" /> Updated to {updatedTo}</div>
       )}
 
-      <main className="content">
-          <HttpView active={tab === 'http'} rows={filteredHttp} query={deferredSearch} pausedHits={devicePausedHits}
+      <main className={tab === 'all' ? 'content all-content' : 'content'}>
+          {mixedList}
+          <HttpView active={activeKind === 'http'} combined={tab === 'all'} target={target?.kind === 'http' ? target : null}
+            selectedId={httpId} setSelectedId={setHttpId} rows={tab === 'all' ? allHttp : filteredHttp} query={deferredSearch} pausedHits={devicePausedHits}
             followLatest={followLatest}
             allRows={state.http} unreadScope={unreadScope} onUnreadChange={setHttpUnread}
             emptyState={{ ...trafficContext, hasTraffic: state.http.some(r => r.deviceId === deviceId),
@@ -635,7 +696,8 @@ export default function App() {
             onMock={mockFromRequest} onSetBreakpoint={setPathBreakpoint} onResolve={resolvePausedHit}
             onDisarmAll={disarmAllBreakpoints}
             onClear={() => void api.clearHttpEntries()} />
-          <SocketView active={tab === 'socket'} events={filteredSocketEvents} query={deferredSearch} conns={state.socketConns} connUrls={state.connUrls} deviceId={deviceId}
+          <SocketView active={activeKind === 'socket'} combined={tab === 'all'} target={target?.kind === 'socket' ? target : null}
+            selectedId={socketId} setSelectedId={setSocketId} events={tab === 'all' ? allSocket : filteredSocketEvents} query={deferredSearch} conns={state.socketConns} connUrls={state.connUrls} deviceId={deviceId}
             followLatest={followLatest}
             allRows={state.socketEvents} unreadScope={unreadScope} onUnreadChange={setSocketUnread}
             emptyState={{ ...trafficContext, hasTraffic: state.socketEvents.some(r => r.deviceId === deviceId),
