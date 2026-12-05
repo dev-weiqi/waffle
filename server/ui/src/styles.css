@@ -590,13 +590,15 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
 .bp-btn.danger { color: var(--err); border-color: var(--err); }
 
 .detail-section { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.detail-section .body-pre { margin-block: 0; }
 .response-body-section .body-pre { max-height: 60vh; }
 .response-body-footer {
   height: 25vh; margin-top: 8px;
   border-top: 1px solid var(--border); background: var(--bg-panel);
 }
 .detail-section h3 {
-  font-size: 14px; font-weight: 600; padding: 9px 10px 5px;
+  min-height: 38px; padding: 6px 10px;
+  font-size: 14px; font-weight: 600;
   user-select: none;
   display: flex; align-items: center; gap: 4px;
 }
