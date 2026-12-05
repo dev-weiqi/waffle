@@ -3,6 +3,7 @@ import { AckLabel } from './SocketView'
 import { displayEventName } from './engineio'
 import { Highlight, HttpStatus, SortIcon, TrafficColumns, TrafficTime, TrafficVerb } from './HttpView'
 import { useListKeys, useFollowLatestRow } from './hooks'
+import { TrafficEmpty, type TrafficEmptyProps } from './TrafficEmpty'
 import type { HttpRow, SocketRow } from './state'
 import { fmtDuration, fmtSize, urlParts } from './util'
 
@@ -14,7 +15,8 @@ export interface TrafficTarget {
 }
 
 export function AllTrafficView({ http, socket, connections, workspace, toolbar, onClose, onOpen, selectedId,
-  scope, followLatest, allIds, query, eventFilter, urlFilter }: {
+  scope, followLatest, allIds, query, eventFilter, urlFilter, emptyState }: {
+  emptyState: TrafficEmptyProps
   query: string
   eventFilter: React.ReactNode
   urlFilter: React.ReactNode
@@ -88,7 +90,7 @@ export function AllTrafficView({ http, socket, connections, workspace, toolbar, 
           <td className="mono num dim">{fmtSize(row.size) || '-'}</td>
         </tr>)}
       </tbody></table>
-      {!rows.length && <div className="empty">No matching traffic</div>}
+      {!rows.length && <TrafficEmpty kind="all" {...emptyState} />}
     </div>
   </div>
 }

@@ -508,6 +508,11 @@ export default function App() {
     workspace={workspace} onOpen={openTraffic} onClose={() => workspace === 'http' ? setHttpId(null) : setSocketId(null)}
     selectedId={workspace === 'http' ? httpId : socketId} scope={unreadScope} followLatest={followLatest && !mocksOpen} allIds={combinedIds}
     query={deferredSearch}
+    emptyState={{ ...trafficContext, hasTraffic: state.http.some(r => r.deviceId === deviceId) || state.socketEvents.some(r => r.deviceId === deviceId),
+      onResetFilters: () => {
+        setSearch(''); setHttpFilter(setAllEnabled(httpFilter, false)); setMethodFilter(setAllEnabled(methodFilter, false))
+        setConnectionFilter(setAllEnabled(connectionFilter, false)); setSocketFilter(setAllEnabled(socketFilter, false))
+      } }}
     urlFilter={<ScopedFilterMenu title="Endpoint" preferred={workspace}
       http={{ label: 'API URL', filter: httpFilter, onChange: setHttpFilter, placeholder: 'Request URL…', selectionValue: selectedHttp?.url }}
       socket={{ label: 'Socket connection', filter: connectionFilter, onChange: setConnectionFilter, placeholder: 'Connection URL…',
@@ -579,12 +584,12 @@ export default function App() {
 
         <span className="spacer" />
 
-        <button className="ghost icon-btn" title="Toggle light/dark theme" onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}>
+        <button className="ghost icon-btn theme-toggle" title="Toggle light/dark theme" onClick={() => setTheme(t => t === 'light' ? 'dark' : 'light')}>
           {theme === 'light' ? <Icon name="moon" /> : <Icon name="sun" />}
         </button>
 
         <div className="settings" ref={settingsRef}>
-          <button className="ghost" title="Settings (⌘,)" aria-keyshortcuts="Meta+," onClick={() => setShowSettings(v => !v)}>
+          <button className="ghost" title="Settings (⌘,)" aria-keyshortcuts="Meta+," aria-expanded={showSettings} onClick={() => setShowSettings(v => !v)}>
             <Icon name="settings" size={17} />
           </button>
           {showSettings && (
