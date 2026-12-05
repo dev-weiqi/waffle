@@ -531,6 +531,12 @@ button.filter-btn { height: 20px; padding: 0 2px; font: inherit; }
 .mock-action-buttons > button, .detail-break-action > button { height: 32px; }
 .mock-action-buttons > button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .mock-action-buttons > button:hover { filter: brightness(.94); }
+[data-theme="dark"] .http-detail .mock-action-buttons > button {
+  color: var(--accent); background: var(--accent-soft); border-color: #735237;
+}
+[data-theme="dark"] .http-detail .mock-action-buttons > button:hover {
+  background: #573c28; filter: none;
+}
 .mock-action-main { border-radius: 5px 0 0 5px; }
 .mock-action-trigger { border-radius: 0 5px 5px 0; width: 32px; padding: 0; }
 .mock-action-buttons > .mock-action-trigger { border-left-color: #ffffff65; }

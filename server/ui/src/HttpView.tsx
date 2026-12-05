@@ -422,7 +422,7 @@ export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoi
   const hasBody = !row.reqTruncated && !!jsonObjectCondition(row.reqBody)
 
   return (
-    <aside className="detail-pane" aria-label="API request details">
+    <aside className="detail-pane http-detail" aria-label="API request details">
       <div className="detail-toolbar">
         <MockAction key={`${row.deviceId}:${row.id}`} label="Mock this request" scope="Path only" onDefault={mockThis} options={[
           { label: 'Path only', actionLabel: 'Mock this path', description: 'Any query or body', onSelect: mockThis },
