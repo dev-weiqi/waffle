@@ -72,6 +72,15 @@ declare global {
 }
 
 
+function RelaunchOverlay() {
+  return (
+    <div className="update-veil" role="status">
+      <img className="relaunch-waffle" src="/waffle.svg" width="40" height="40" alt="" />
+      <span>Relaunching Waffle…</span>
+    </div>
+  )
+}
+
 function useDeviceFilter(name: string, deviceId: string) {
   const key = 'waffle-filter-' + name + ':' + deviceId
   const [saved, setSaved] = useState(() => ({ key, value: loadFilter(key, localStorage) }))
@@ -660,10 +669,7 @@ export default function App() {
           {update.phase === 'relaunching' && (
             <>
               <span>Relaunching…</span>
-              <div className="update-veil">
-                <Icon name="loader" size={22} className="update-spinner" />
-                <span>Relaunching…</span>
-              </div>
+              <RelaunchOverlay />
             </>
           )}
           {update.phase === 'failed' && (

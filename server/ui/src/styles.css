@@ -326,12 +326,14 @@ button.danger:hover { color: var(--err); border-color: color-mix(in srgb, var(--
   backdrop-filter: blur(2px);
   font-size: 14px; color: var(--text);
 }
-.update-spinner {
-  color: var(--accent);
-  animation: update-spin .8s linear infinite;
+.relaunch-waffle { animation: waffle-bounce 1.1s ease infinite; }
+@keyframes waffle-bounce {
+  0%, 70%, 100% { transform: none; }
+  15% { transform: translateY(2px) scale(1.07, .92); }
+  42% { transform: translateY(-14px) rotate(-8deg); }
+  62% { transform: translateY(1px) scale(1.05, .95); }
 }
-@keyframes update-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .update-spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .relaunch-waffle { animation: none; } }
 
 /* post-relaunch confirmation, fades in bottom-right and auto-dismisses */
 .update-toast {
