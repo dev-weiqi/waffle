@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SocketConn, SocketMockRule, SocketRow } from './state'
 import { FilterMenu } from './FilterMenu'
 import { TrafficEmpty, type TrafficEmptyProps } from './TrafficEmpty'
-import type { TrafficFilter } from './trafficFilter'
+import { addOrEnableValue, type TrafficFilter } from './trafficFilter'
 import { urlParts, jsonObjectCondition, newRuleId, socketAckMockFromEvent } from './util'
 import { MockAction } from './MockAction'
 import { useDetailWidth, useFollowLatestRow, useListKeys, useUnreadRows } from './hooks'
@@ -41,6 +41,7 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; row: SocketRow } | null>(null)
+  const menuEvent = menu ? displayEventName(menu.row.transport, menu.row.event, menu.row.payload, menu.row.label) : ''
   const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('waffle-sort-socket') === 'desc')
   const [connFilter, setConnFilter] = useState<string | null>(null)
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
@@ -186,6 +187,8 @@ export function SocketView({ active, followLatest, emptyState, mockCount, mockTo
       {active && menu && <RowMenu x={menu.x} y={menu.y} onClose={() => setMenu(null)} items={[
         { label: 'Copy event name', text: (menu.row.transport === 'ktor-ws' ? decodeEngineIoFrame(menu.row.payload)?.eventName : null) ?? menu.row.event, icon: 'event' },
         { label: 'Copy connection URL', text: connUrls[menu.row.connectionId] ?? '', icon: 'url', disabled: !connUrls[menu.row.connectionId] },
+        { label: `${eventFilter.mode === 'exclude' ? 'Hide' : 'Include'} ${menuEvent}`, icon: 'filter', disabled: !menuEvent.trim(),
+          onSelect: () => onEventFilterChange(addOrEnableValue(eventFilter, menuEvent)) },
       ]} />}
 
       {selected && <div className="pane-resizer" onMouseDown={startDetailDrag} />}
