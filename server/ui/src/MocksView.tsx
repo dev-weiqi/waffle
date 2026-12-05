@@ -513,8 +513,8 @@ function conditionSummary(value: string | undefined, label: string): string {
 function RuleConflicts({ conflicts, onSelect }: { conflicts: RuleReference[]; onSelect: (id: string) => void }) {
   if (!conflicts.length) return null
   return <div className="hint dup-warning mock-conflicts">
-    <WarningIcon /><div>Same matcher as {conflicts.map((peer, index) => <span key={peer.id}>
-      {index > 0 && ', '}<button className="mock-conflict-link" onClick={() => onSelect(peer.id)}>#{peer.number}</button>
+    <WarningIcon /><div>Same matcher as {conflicts.length === 1 ? 'rule' : 'rules'} {conflicts.map((peer, index) => <span key={peer.id}>
+      {index > 0 && ', '}<button className="rule-number mock-conflict-link" onClick={() => onSelect(peer.id)} aria-label={`Select rule ${peer.number}`}>{peer.number}</button>
     </span>)}.<span className="mock-conflict-detail">The newest enabled rule takes effect.</span></div>
   </div>
 }
@@ -574,10 +574,10 @@ function MockList({ rows, selectedId, onSelect, onToggle, onToggleAll, onAdd, ad
               </label>
             )}
             <button className="mocks-list-name" aria-pressed={row.id === selectedId}>
-              <span className="mocks-list-meta"><span className="rule-number">#{index + 1}</span><span className="mocks-list-badge">{row.badge}</span>{row.starred && <span className="mocks-list-star"><Icon name="star" size={15} fill="currentColor" /></span>}</span>
+              <span className="mocks-list-meta"><span className="rule-number">{index + 1}</span><span className="mocks-list-badge">{row.badge}</span>{row.starred && <span className="mocks-list-star"><Icon name="star" size={15} fill="currentColor" /></span>}</span>
               <span className="mocks-list-label" title={row.label}>{row.label}</span>
               {row.sub && <span className="mocks-list-sub" title={row.sub}>{row.sub}</span>}
-              {!!row.conflicts?.length && <span className="mocks-list-conflicts">Conflicts with {row.conflicts.map(peer => `#${peer.number}`).join(', ')}</span>}
+              {!!row.conflicts?.length && <span className="mocks-list-conflicts">Conflicts with {row.conflicts.length === 1 ? 'rule' : 'rules'} {row.conflicts.map(peer => <span className="rule-number" key={peer.id}>{peer.number}</span>)}</span>}
             </button>
           </div>
         ))}
@@ -913,7 +913,7 @@ function PushRecordCard({ record, number, conns, deviceId, canStar, onChange, on
         <Icon name="tag" size={15} />
         <input className="rule-name" placeholder="name this push… (optional)" value={record.name ?? ''}
           onChange={e => onChange({ ...record, name: e.target.value || undefined })} />
-        <span className="rule-number">#{number}</span>
+        <span className="rule-number">{number}</span>
         {canStar && <StarButton starred={record.starred} onToggle={() => onChange({ ...record, starred: !record.starred || undefined })} />}
       </div>
       <div className="rule-row">
@@ -1051,7 +1051,7 @@ function HttpRuleEditor({ deviceId, rule, number, conflicts, onSelectConflict, p
         <Icon name="tag" size={15} />
         <input className="rule-name" placeholder="name this rule… (optional)" value={rule.name ?? ''}
           onChange={e => onChange({ ...rule, name: e.target.value || undefined })} />
-        <span className="rule-number">#{number}</span>
+        <span className="rule-number">{number}</span>
         <StarButton starred={rule.starred} onToggle={() => onChange({ ...rule, starred: !rule.starred || undefined })} />
       </div>
       <div className="rule-row">
@@ -1416,7 +1416,7 @@ function SocketRuleEditor({ deviceId, rule, number, conflicts, onSelectConflict,
         <Icon name="tag" size={15} />
         <input className="rule-name" placeholder="name this rule… (optional)" value={rule.name ?? ''}
           onChange={e => onChange({ ...rule, name: e.target.value || undefined })} />
-        <span className="rule-number">#{number}</span>
+        <span className="rule-number">{number}</span>
         <StarButton starred={rule.starred} onToggle={() => onChange({ ...rule, starred: !rule.starred || undefined })} />
       </div>
       <div className="rule-row">
