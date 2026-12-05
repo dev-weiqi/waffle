@@ -110,6 +110,7 @@ body {
   font-size: 13px;
 }
 
+.topbar :is(.device-picker-trigger, .search, .tabs) { height: 32px; }
 .search { flex: 1; max-width: 420px; background: var(--bg-panel); }
 
 input, select, textarea, button {
@@ -155,7 +156,7 @@ button.danger:hover { color: var(--err); border-color: color-mix(in srgb, var(--
 }
 .device-picker-trigger {
   background: var(--bg-panel);
-  width: 100%; height: 34px;
+  width: 100%;
   display: flex; align-items: center; gap: 9px;
   padding: 0 10px;
   text-align: left;
@@ -260,7 +261,7 @@ button.danger:hover { color: var(--err); border-color: color-mix(in srgb, var(--
   display: grid; grid-auto-flow: column; grid-auto-columns: 112px; gap: 7px; margin-left: 6px;
   background: var(--bg-panel); border: 1px solid var(--border); border-radius: 5px; padding: 2px;
 }
-.tabs button { min-width: 0; position: relative; border: none; background: transparent; height: 26px; padding: 0 4px; border-radius: 3px; color: var(--text-dim); font-size: 13px; }
+.tabs button { min-width: 0; position: relative; border: none; background: transparent; padding: 0 4px; border-radius: 3px; color: var(--text-dim); font-size: 13px; }
 .tabs button + button::before {
   content: ""; position: absolute; left: -4px; top: 50%; transform: translateY(-50%);
   width: 1px; height: 8px; background: var(--border);
