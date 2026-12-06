@@ -23,7 +23,7 @@ export function ScopedFilterMenu({ title, preferred, http, socket }: {
     active={filterActive(http.filter) || filterActive(socket.filter)}
     onOpening={() => setScope(preferred)}
     scopes={(['http', 'socket'] as const).map(kind => <button type="button" key={kind}
-      aria-pressed={scope === kind} onClick={() => setScope(kind)}>
+      aria-pressed={scope === kind} data-active={scope === kind || undefined} onClick={() => setScope(kind)}>
       <Icon name={kind === 'http' ? 'globe' : 'websocket'} size={14} />
       {kind === 'http' ? http.label : socket.label}
     </button>)} />
@@ -92,7 +92,7 @@ export function FilterMenu({ title, filter, onChange, placeholder, selectionValu
       </button>
       {open && pos && (
         <div className="filter-pop" ref={popRef} style={{ top: pos.top, left: pos.left }}>
-          {scopes && <div className="filter-scopes" role="group" aria-label="Filter scope">{scopes}</div>}
+          {scopes && <div className="tabs filter-scopes" role="group" aria-label="Filter scope">{scopes}</div>}
           <div className="filter-add">
             <input ref={inputRef} className="mono" placeholder={placeholder} value={draft} autoFocus aria-describedby={hintId}
               onChange={e => setDraft(e.target.value)}

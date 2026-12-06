@@ -339,7 +339,7 @@ export function MocksView({ scope, deviceId, appId, httpRows: trafficRows, mockS
         <div className="mocks-modal-head">
           <h2>{title}</h2>
           {scope === 'socket' && (
-            <div className="mocks-modal-tabs" role="group" aria-label="Socket mock type">
+            <div className="tabs mocks-modal-tabs" role="group" aria-label="Socket mock type">
               <button aria-pressed={socketTab === 'rules'} data-active={socketTab === 'rules' || undefined} onClick={() => setSocketTab('rules')}>
                 Socket rules
               </button>

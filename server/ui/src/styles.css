@@ -114,7 +114,7 @@ body {
 }
 
 .topbar :is(.device-picker-trigger, .search, .tabs) { height: 32px; }
-.search { flex: 1; max-width: 420px; background: var(--bg-panel); }
+.search { flex: 1; max-width: 420px; }
 
 input, select, textarea, button {
   font: inherit; color: inherit;
@@ -139,6 +139,8 @@ select {
   text-overflow: ellipsis;
 }
 select::-ms-expand { display: none; }
+/* Every field you type in shares the search box surface. */
+input, select, textarea { background-color: var(--bg-panel); }
 input:focus, select:focus, textarea:focus { border-color: var(--accent); }
 textarea { width: 100%; resize: vertical; }
 
@@ -620,11 +622,11 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
 .bp-beautify { font-size: 11px; text-transform: none; letter-spacing: 0; padding: 1px 8px; border-radius: 5px; }
 .bp-invalid { color: var(--err); text-transform: none; letter-spacing: 0; font-weight: 600; }
 .bp-method {
-  width: 92px; background: var(--bg-alt); border: 1px solid var(--border); color: var(--text);
+  width: 92px; background-color: var(--bg-panel); border: 1px solid var(--border); color: var(--text);
   border-radius: 6px; padding: 5px 8px; font-size: 12.5px;
 }
 .bp-ta {
-  background: var(--bg-alt); border: 1px solid var(--border); color: var(--text);
+  background: var(--bg-panel); border: 1px solid var(--border); color: var(--text);
   border-radius: 6px; padding: 5px 8px; font-size: 12.5px; resize: vertical;
 }
 .bp-actions { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
@@ -742,19 +744,8 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
   padding: 12px 14px; border-bottom: 1px solid var(--border);
 }
 .mocks-modal-head h2 { font-size: 15px; }
-.mocks-modal-tabs {
-  display: flex; gap: 2px; padding: 3px; border-radius: 9px;
-  background: var(--bg-alt);
-}
-.mocks-modal-tabs button {
-  border: none; background: none; border-radius: 6px;
-  padding: 5px 10px; font-size: 12px; color: var(--text-dim);
-  white-space: nowrap;
-}
-.mocks-modal-tabs button[data-active] {
-  color: var(--text); background: var(--bg-panel);
-  box-shadow: 0 1px 4px rgb(0 0 0 / .1);
-}
+.mocks-modal-tabs { height: 30px; margin-left: 0; grid-auto-columns: max-content; }
+.mocks-modal-tabs button { padding: 0 10px; }
 .mocks-modal-head { flex-wrap: wrap; }
 .mocks-modal-head h2 { white-space: nowrap; }
 .tab-count {
@@ -821,7 +812,7 @@ tr.bp-row td { background: color-mix(in srgb, var(--err) 10%, var(--bg-panel)); 
 .mocks-detail .mock-rule-editor > .mock-response { flex: 1 0 310px; }
 .mock-response { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .mock-response > * { flex-shrink: 0; }
-.mock-response > .rule-response-editor { flex: 1 0 230px; min-height: 230px; background: color-mix(in srgb, var(--bg-alt) 30%, var(--bg-panel)); border-radius: 4px; padding: 12px; }
+.mock-response > .rule-response-editor { flex: 1 0 230px; min-height: 230px; border-radius: 4px; padding: 12px; }
 .mock-response > .rule-tabs { margin-bottom: 0; }
 .mocks-detail .condition-panel { min-height: 186px; border: 0; border-radius: 4px; background: color-mix(in srgb, var(--bg-alt) 40%, var(--bg-panel)); }
 .mock-identity .rule-name-row { margin: 0; }
@@ -1412,10 +1403,8 @@ table.grid tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--acce
 .traffic-name { font-weight: 500; line-height: 1.4; }
 .traffic-activity .traffic-name { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .traffic-result, table.grid .num { font-variant-numeric: tabular-nums; }
-.filter-scopes { display: flex; gap: 3px; padding: 3px; border-radius: 6px; background: var(--bg-alt); }
-.filter-scopes button { flex: 1; display: inline-flex; gap: 6px; align-items: center; justify-content: center;
-  padding: 5px 8px; border: 0; background: transparent; color: var(--text-dim); }
-.filter-scopes button[aria-pressed=true] { background: var(--bg-panel); color: var(--text); box-shadow: 0 1px 3px #0002; }
+/* The scope switch is a .tabs group, so it follows the main tabs; only its layout differs. */
+.filter-scopes { grid-auto-columns: 1fr; margin-left: 0; height: 32px; }
 
 .traffic-verb > .verb-text { overflow: hidden; text-overflow: ellipsis; }
 table.grid .method-cell { padding-right: 0; }
