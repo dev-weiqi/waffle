@@ -1,4 +1,4 @@
-// Regenerates docs/assets/waffle-api-preview.png against the current UI.
+// Regenerates docs/assets/waffle-all-preview.png against the current UI.
 //
 //   npm run preview:readme
 //
@@ -22,7 +22,7 @@ const WebSocket = require('ws')
 const ROOT = new URL('..', import.meta.url).pathname
 const PORT = 9094
 const BASE = `http://localhost:${PORT}`
-const OUT = join(ROOT, 'docs/assets/waffle-api-preview.png')
+const OUT = join(ROOT, 'docs/assets/waffle-all-preview.png')
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 function chromiumExecutable() {
