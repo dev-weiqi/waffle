@@ -545,7 +545,7 @@ export default function App() {
       <span className="dim">All</span><span className="spacer" />
       <MocksButton label="HTTP Mocks" enabled={selectedMocks.http.filter(r => r.enabled).length} total={selectedMocks.http.length} onOpen={selectedDevice ? () => setMocksOpen('http') : undefined} shortcut={workspace === 'http'} />
       <MocksButton label="Socket Mocks" enabled={selectedMocks.socket.filter(r => r.enabled).length} total={selectedMocks.socket.length} onOpen={selectedDevice ? () => setMocksOpen('socket') : undefined} shortcut={workspace === 'socket'} />
-      <button className="clear-btn" disabled={!combinedIds.length && !state.pausedHits.length} onClick={() => void api.clearEntries()}>Clear All</button>
+      <button className="clear-btn" disabled={!combinedIds.length && !state.pausedHits.length} onClick={() => void api.clearEntries()}>Clear all</button>
     </>} /> : null
 
   return (

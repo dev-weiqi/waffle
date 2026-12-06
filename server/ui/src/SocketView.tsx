@@ -104,7 +104,7 @@ export function SocketView({ active, combined, target, selectedId, setSelectedId
           <span className="dim">Socket events</span>
           <span className="spacer" />
           <MocksButton label="Socket Mocks" enabled={mockCount} total={mockTotal} onOpen={onOpenMocks} shortcut />
-          <button className="clear-btn" disabled={events.length === 0} onClick={onClear}>Clear Socket</button>
+          <button className="clear-btn" disabled={events.length === 0} onClick={onClear}>Clear events</button>
         </div>
         {liveConns.length > 0 && (
           <div className="conn-bar" role="group" aria-label="Socket connections">

@@ -187,7 +187,7 @@ export function HttpView({ active, combined, pinned, onDiff, target, selectedId,
           )}
           <span className="spacer" />
           <MocksButton label="HTTP Mocks" enabled={mockCount} total={mockTotal} onOpen={onOpenMocks} shortcut />
-          <button className="clear-btn" disabled={rows.length === 0} onClick={onClear}>Clear API</button>
+          <button className="clear-btn" disabled={rows.length === 0} onClick={onClear}>Clear requests</button>
         </div>
         <div
           className="list-scroll"
