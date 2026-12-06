@@ -1445,6 +1445,7 @@ function SocketRuleEditor({ deviceId, rule, number, conflicts, onSelectConflict,
       <RequestConditions open={conditionView.open} onToggle={open => setConditionView({ open })} count={conditionError ? '!' : payloadCount}
         summary={conditionError ? 'Invalid payload condition' : payloadCount > 0 ? `${payloadCount} payload` : 'Fallback · no conditions'}>
         <div className="condition-content">
+          <div className="rule-tabs condition-tabs"><span className="rule-section-label">Payload</span></div>
           <section className="condition-panel">
             <label className="payload-condition">
               <span className="condition-heading">
