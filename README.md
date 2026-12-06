@@ -91,7 +91,7 @@ Update, or pin a version:
 
 ```bash
 npm install -g @dev-weiqi/waffle@latest
-npm install -g @dev-weiqi/waffle@1.1.0
+npm install -g @dev-weiqi/waffle@1.2.0
 ```
 
 ## Add the SDK
@@ -108,7 +108,7 @@ Add `core` plus the modules for the clients you use. For configurations that do 
 | Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
 
 ```kotlin
-val waffleVersion = "1.1.0"
+val waffleVersion = "1.2.0"
 
 dependencies {
     debugImplementation("io.github.dev-weiqi.waffle:core:$waffleVersion")

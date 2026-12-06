@@ -5,7 +5,7 @@ import { createMcpRuntime, type McpRuntimeOptions } from './mcpCore.js'
 
 export function createMcpServer(options: McpRuntimeOptions = {}) {
   const runtime = createMcpRuntime(options)
-  const server = new Server({ name: 'waffle', version: '1.1.0' }, { capabilities: { tools: {} } })
+  const server = new Server({ name: 'waffle', version: '1.2.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: runtime.tools }))
   server.setRequestHandler(CallToolRequestSchema, async req => {
     try {

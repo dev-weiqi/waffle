@@ -20,7 +20,7 @@ import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.uuid.Uuid
 
-const val SDK_VERSION = "1.1.0"
+const val SDK_VERSION = "1.2.0"
 
 /** Default daemon port. Single source for the SDK default and the sample apps. */
 const val DEFAULT_PORT = 9091

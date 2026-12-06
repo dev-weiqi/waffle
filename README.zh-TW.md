@@ -90,7 +90,7 @@ WAFFLE_BIND=0.0.0.0 waffle start
 
 ```bash
 npm install -g @dev-weiqi/waffle@latest
-npm install -g @dev-weiqi/waffle@1.1.0
+npm install -g @dev-weiqi/waffle@1.2.0
 ```
 
 ## 加入 SDK
@@ -107,7 +107,7 @@ Kotlin Multiplatform SDK 支援 OkHttp、Ktor Client、Socket.IO 和 Ktor WebSoc
 | Ktor WebSocket | `io.github.dev-weiqi.waffle:ktor-ws` |
 
 ```kotlin
-val waffleVersion = "1.1.0"
+val waffleVersion = "1.2.0"
 
 dependencies {
     debugImplementation("io.github.dev-weiqi.waffle:core:$waffleVersion")
