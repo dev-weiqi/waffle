@@ -37,6 +37,28 @@ Waffle captures and mocks an app's HTTP and Socket traffic through its SDK and l
 4. **Keep `sample` and `sample-cmp` in parity:** same layout, headers and action labels. Only difference: CMP is ktor only.
 5. **Commits:** split by feature. Describe only the change, without authorship or generation trailers. Push only when the user authorizes it. Local commits are allowed.
 
+   Write every message in the 50/72 format with a type prefix:
+
+   * Subject: `<type>: <summary>` in at most 50 characters, prefix included. Write it all lowercase in the imperative mood, without a trailing period. Identifiers keep their exact case, such as `entryId`.
+   * Body: optional. Leave one blank line after the subject, wrap lines at 72 characters, and explain what changed and why.
+   * Breaking change: describe what breaks and how to migrate in the body.
+
+   | Type | Use for |
+   | --- | --- |
+   | `feat` | A new capability in the SDK, daemon, MCP or UI |
+   | `fix` | A bug fix |
+   | `docs` | Documentation only: README, guides, protocol docs and this file |
+   | `refactor` | Restructuring code without changing behavior |
+   | `perf` | A performance improvement |
+   | `test` | Adding or correcting tests only |
+   | `build` | Gradle, npm, packaging or dependency changes |
+   | `ci` | GitHub Actions workflows |
+   | `style` | Code formatting only. Visual UI changes use `feat` or `fix` |
+   | `revert` | Reverting an earlier commit |
+   | `chore` | Maintenance no other type covers, such as version bumps |
+
+   Example: `fix: keep mock hits across a repeated hello`.
+
 ## Verification and delivery
 
 Report changes split by side:
