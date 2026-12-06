@@ -20,7 +20,8 @@ import { displayEventName } from './engineio'
 import { useUnreadRows } from './hooks'
 import { useConfirm } from './Confirm'
 import { newRuleId } from './util'
-import { HttpView, MocksButton } from './HttpView'
+import { ResponseDiff, responseSource, type DiffSource } from './ResponseDiff'
+import { HttpView, MocksButton, canDiffResponse } from './HttpView'
 import { SocketView } from './SocketView'
 import { HttpIcon, MocksView, SocketIcon } from './MocksView'
 import { FindBar } from './FindBar'
@@ -107,7 +108,25 @@ export default function App() {
   const [httpId, setHttpId] = useState<string | null>(null)
   const [socketId, setSocketId] = useState<string | null>(null)
   const combinedIds = useMemo(() => trafficIds(state.http, state.socketEvents), [state.http, state.socketEvents])
+  const [diff, setDiff] = useState<{ row: HttpRow; current: DiffSource; baseline: DiffSource | null } | null>(null)
+  const [diffHint, setDiffHint] = useState('')
+  const diffTrigger = useRef<HTMLElement | null>(null)
+  function closeDiff() {
+    setDiff(null)
+    setDiffHint('')
+    requestAnimationFrame(() => diffTrigger.current?.focus({ preventScroll: true }))
+  }
+  function selectBaseline(row?: HttpRow) {
+    if (!diff || diff.baseline) return
+    if (!row || row.id === diff.row.id || row.deviceId !== diff.row.deviceId || !canDiffResponse(row)) {
+      setDiffHint('Select a different request with a complete JSON response.')
+      return
+    }
+    setDiffHint('')
+    setDiff({ ...diff, baseline: responseSource(row) })
+  }
   function openTraffic(next: TrafficTarget) {
+    if (diff) { selectBaseline(next.kind === 'http' ? state.http.find(row => row.id === next.id) : undefined); return }
     setWorkspace(next.kind)
     setTarget(next)
     if (next.kind === 'http') setHttpId(next.id)
@@ -115,6 +134,18 @@ export default function App() {
   }
   const [mocksOpen, setMocksOpen] = useState<null | 'http' | 'socket'>(null)
   const [deviceId, setDeviceId] = useState<string>(() => localStorage.getItem('waffle-device') ?? '')
+  useEffect(() => { setDiff(null); setDiffHint('') }, [deviceId, tab])
+  useEffect(() => {
+    if (!diff) return
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      closeDiff()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [diff])
   const [httpUnread, setHttpUnread] = useState(0)
   const [timelineUnread, setTimelineUnread] = useState(0)
   const [socketUnread, setSocketUnread] = useState(0)
@@ -499,8 +530,8 @@ export default function App() {
   const selectedHttp = workspace === 'http' ? filteredHttp.find(row => row.id === httpId) : undefined
   const selectedSocket = workspace === 'socket' ? filteredSocketEvents.find(row => row.id === socketId) : undefined
   const mixedList = tab === 'all' ? <AllTrafficView http={filteredHttp} socket={filteredSocketEvents} connections={state.connUrls}
-    workspace={workspace} onOpen={openTraffic} onClose={() => workspace === 'http' ? setHttpId(null) : setSocketId(null)}
-    selectedId={workspace === 'http' ? httpId : socketId} scope={unreadScope} followLatest={followLatest && !mocksOpen} allIds={combinedIds}
+    workspace={workspace} onOpen={openTraffic} onClose={() => diff ? selectBaseline() : workspace === 'http' ? setHttpId(null) : setSocketId(null)}
+    selectedId={workspace === 'http' ? httpId : socketId} scope={unreadScope} pickingDiff={!!diff} followLatest={followLatest && !mocksOpen && !diff} allIds={combinedIds}
     query={deferredSearch}
     emptyState={{ ...trafficContext, hasTraffic: state.http.some(r => r.deviceId === deviceId) || state.socketEvents.some(r => r.deviceId === deviceId),
       onResetFilters: () => {
@@ -706,7 +737,12 @@ export default function App() {
       <main className={tab === 'all' ? 'content all-content' : 'content'}>
           {mixedList}
           <HttpView active={activeKind === 'http'} combined={tab === 'all'} target={target?.kind === 'http' ? target : null}
-            selectedId={httpId} setSelectedId={setHttpId} rows={filteredHttp} query={deferredSearch} pausedHits={devicePausedHits}
+            pinned={diff?.row} onDiff={row => {
+              diffTrigger.current = document.activeElement as HTMLElement
+              setDiffHint('')
+              setDiff({ row, current: responseSource(row), baseline: null })
+            }}
+            selectedId={httpId} setSelectedId={diff ? id => selectBaseline(filteredHttp.find(r => r.id === id)) : setHttpId} rows={filteredHttp} query={deferredSearch} pausedHits={devicePausedHits}
             followLatest={followLatest}
             allRows={state.http} unreadScope={unreadScope} onUnreadChange={setHttpUnread}
             emptyState={{ ...trafficContext, hasTraffic: state.http.some(r => r.deviceId === deviceId),
@@ -730,6 +766,10 @@ export default function App() {
             onMockAck={mockFromSocketEvent} onPushPrefill={pushFromEvent}
             onClear={() => void api.clearSocketEntries()} />
       </main>
+
+      {diff && <ResponseDiff current={diff.current} baseline={diff.baseline} hint={diffHint}
+        onCompare={baseline => { setDiffHint(''); setDiff({ ...diff, baseline }) }}
+        onPick={() => { setDiffHint(''); setDiff({ ...diff, baseline: null }) }} onClose={closeDiff} />}
 
       {mocksOpen && selectedDevice && (
         <MocksView scope={mocksOpen}

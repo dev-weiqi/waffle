@@ -15,7 +15,7 @@ export interface TrafficTarget {
 }
 
 export function AllTrafficView({ http, socket, connections, workspace, toolbar, onClose, onOpen, selectedId,
-  scope, followLatest, allIds, query, urlFilter, emptyState }: {
+  scope, followLatest, pickingDiff, allIds, query, urlFilter, emptyState }: {
   emptyState: TrafficEmptyProps
   query: string
   urlFilter: React.ReactNode
@@ -27,6 +27,7 @@ export function AllTrafficView({ http, socket, connections, workspace, toolbar, 
   onClose: () => void
   onOpen: (target: TrafficTarget) => void
   selectedId: string | null
+  pickingDiff: boolean
   scope: string
   followLatest: boolean
   allIds: { id: string }[]
@@ -60,7 +61,7 @@ export function AllTrafficView({ http, socket, connections, workspace, toolbar, 
     const row = rows.find(r => r.id === id)
     if (row) onOpen({ kind: row.kind, id: row.rowId })
     else onClose()
-  }, true)
+  }, !pickingDiff)
   return <div className="list-pane" aria-label="All traffic">
     <div className="panel-toolbar all-tools">{toolbar}</div>
     <div className="list-scroll" ref={list}>
@@ -69,7 +70,9 @@ export function AllTrafficView({ http, socket, connections, workspace, toolbar, 
           Time <SortIcon descending={descending} /></button></th>
         <th>Activity</th><th>{urlFilter}</th><th>Status</th><th className="num">Duration</th><th className="num">Size</th>
       </tr></thead><tbody>
-        {rows.map(row => <tr key={row.id} data-latest={row.id === latestId || undefined} data-selected={workspace === row.kind && selectedId === row.rowId || undefined}
+        {rows.map(row => <tr key={row.id} tabIndex={pickingDiff && row.kind === 'http' ? 0 : undefined}
+          onKeyDown={e => { if (pickingDiff && e.key === 'Enter') onOpen({ kind: row.kind, id: row.rowId }) }}
+          data-latest={row.id === latestId || undefined} data-selected={workspace === row.kind && selectedId === row.rowId || undefined}
           onClick={() => workspace === row.kind && selectedId === row.rowId ? onClose() : onOpen({ kind: row.kind, id: row.rowId })}
           onContextMenu={e => {
             e.preventDefault()

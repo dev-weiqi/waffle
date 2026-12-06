@@ -63,8 +63,10 @@ export function ScrollToBottomButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-export function HttpView({ active, combined, target, selectedId, setSelectedId, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, rows, allRows, unreadScope, onUnreadChange, query, pausedHits, urlFilter, onUrlFilterChange, armedBreakpoints, onMock, onSetBreakpoint, onResolve, onDisarmAll, onClear }: {
+export function HttpView({ active, combined, pinned, onDiff, target, selectedId, setSelectedId, followLatest, emptyState, mockCount, mockTotal, onOpenMocks, rows, allRows, unreadScope, onUnreadChange, query, pausedHits, urlFilter, onUrlFilterChange, armedBreakpoints, onMock, onSetBreakpoint, onResolve, onDisarmAll, onClear }: {
   active: boolean
+  pinned?: HttpRow
+  onDiff: (row: HttpRow) => void
   combined: boolean
   target: TrafficTarget | null
   selectedId: string | null
@@ -92,8 +94,8 @@ export function HttpView({ active, combined, target, selectedId, setSelectedId, 
   const [sortDesc, setSortDesc] = useState(() => localStorage.getItem('waffle-sort-http') === 'desc')
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [menu, setMenu] = useState<{ x: number; y: number; row: HttpRow } | null>(null)
-  const selectedHit = pausedHits.find(h => h.id === selectedId) ?? null
-  const selected = rows.find(r => r.id === selectedId) ?? null
+  const selectedHit = pinned ? null : pausedHits.find(h => h.id === selectedId) ?? null
+  const selected = pinned ?? rows.find(r => r.id === selectedId) ?? null
   const listRef = useRef<HTMLDivElement>(null)
   const stickBottom = useRef(true)
   useEffect(() => {
@@ -113,7 +115,7 @@ export function HttpView({ active, combined, target, selectedId, setSelectedId, 
   // rows arrive in chronological order; reversing yields newest-first
   const sorted = useMemo(() => (sortDesc ? [...rows].reverse() : rows), [rows, sortDesc])
   const ids = useMemo(() => sorted.map(r => r.id), [sorted])
-  useListKeys(ids, selectedId, setSelectedId, active && !combined)
+  useListKeys(ids, selectedId, setSelectedId, active && !combined && !pinned)
   const filePattern = menu ? fileExtensionPattern(menu.row.url) : null
   const [detailWidth, startDetailDrag] = useDetailWidth()
 
@@ -126,7 +128,7 @@ export function HttpView({ active, combined, target, selectedId, setSelectedId, 
     if (el) setShowScrollToBottom(el.scrollHeight - el.scrollTop - el.clientHeight > 1)
   }, [rows.length, selectedId, sortDesc, active])
 
-  useFollowLatestRow(allRows, rows, active && !combined && followLatest && !selectedHit && !menu, unreadScope, setSelectedId, listRef)
+  useFollowLatestRow(allRows, rows, active && !combined && !pinned && followLatest && !selectedHit && !menu, unreadScope, setSelectedId, listRef)
 
   // debugger-style focus: jump to a freshly paused response, and after resolving the selected one
   // jump to the next still-paused response so you can work through them.
@@ -134,7 +136,7 @@ export function HttpView({ active, combined, target, selectedId, setSelectedId, 
   const selectedIdRef = useRef(selectedId)
   selectedIdRef.current = selectedId
   useEffect(() => {
-    if (!active) return
+    if (!active || pinned) return
     const prev = seenHitIds.current
     const current = new Set(pausedHits.map(h => h.id))
     seenHitIds.current = current
@@ -219,7 +221,7 @@ export function HttpView({ active, combined, target, selectedId, setSelectedId, 
             {sorted.map(r => (
               <HttpRowItem key={r.id} row={r} query={query} paused={pausedById.has(r.id)}
                 latest={r.id === rows[rows.length - 1]?.id}
-                selected={r.id === selectedId} onSelect={setSelectedId} onMenu={setMenu} />
+                selected={r.id === selectedId} onSelect={setSelectedId} picking={!!pinned} onMenu={setMenu} />
             ))}
           </tbody>
         </table>
@@ -244,7 +246,7 @@ export function HttpView({ active, combined, target, selectedId, setSelectedId, 
       {(selected || selectedHit) && <div className="pane-resizer" onMouseDown={startDetailDrag} />}
       {selectedHit
         ? <PausedDetail key={selectedHit.id} hit={selectedHit} onResolve={onResolve} onClose={() => setSelectedId(null)} />
-        : selected && <HttpDetail row={selected} query={query} armedBreakpoints={armedBreakpoints} onMock={onMock} onSetBreakpoint={onSetBreakpoint} onClose={() => setSelectedId(null)} />}
+        : selected && <HttpDetail onDiff={onDiff} row={selected} query={query} armedBreakpoints={armedBreakpoints} onMock={onMock} onSetBreakpoint={onSetBreakpoint} onClose={() => setSelectedId(null)} />}
     </div>
   )
 }
@@ -300,9 +302,10 @@ const PausedRowItem = memo(function PausedRowItem({ hit, selected, onSelect }: {
 })
 
 // memoized: only the rows whose data or selection changed re-render as traffic streams in
-const HttpRowItem = memo(function HttpRowItem({ row: r, query, paused, selected, latest, onSelect, onMenu }: {
+const HttpRowItem = memo(function HttpRowItem({ row: r, query, picking, paused, selected, latest, onSelect, onMenu }: {
   row: HttpRow
   query: string
+  picking: boolean
   paused: boolean
   latest: boolean
   selected: boolean
@@ -311,12 +314,15 @@ const HttpRowItem = memo(function HttpRowItem({ row: r, query, paused, selected,
 }) {
   const { domain, path } = urlParts(r.url)
   return (
-    <tr className={paused ? 'bp-row' : undefined} data-selected={selected || undefined}
+    <tr tabIndex={picking ? 0 : undefined} onKeyDown={e => {
+      if (picking && e.key === 'Enter') onSelect(r.id)
+    }} className={paused ? 'bp-row' : undefined} data-selected={selected || undefined}
       data-latest={latest || undefined}
       onClick={() => onSelect(selected ? null : r.id)}
       onContextMenu={e => {
         e.preventDefault()
         onSelect(r.id)
+        if (picking) return
         onMenu({ x: e.clientX, y: e.clientY, row: r })
       }}>
       <TrafficTime timestamp={r.ts} latest={latest} />
@@ -402,7 +408,8 @@ export function RowMenu({ x, y, items, onClose }: {
   )
 }
 
-export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoint, onClose }: {
+export function HttpDetail({ row, onDiff, query, armedBreakpoints, onMock, onSetBreakpoint, onClose }: {
+  onDiff: (row: HttpRow) => void
   row: HttpRow
   query: string
   armedBreakpoints: BreakpointRule[]
@@ -487,6 +494,8 @@ export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoi
             <span>{responseExpandAll === true ? 'Collapse all' : 'Expand all'}</span>
           </button>}
         </span>}
+        {responseIsJson && !row.respTruncated && <button className="ghost body-action" onClick={() => onDiff(row)}>
+          <Icon name="diff" /> Diff</button>}
         <CopyButton text={row.respBody} />
       </> : null}>
         {row.respBody
@@ -508,6 +517,10 @@ export function HttpDetail({ row, query, armedBreakpoints, onMock, onSetBreakpoi
       </Section>
     </aside>
   )
+}
+
+export function canDiffResponse(row: HttpRow): boolean {
+  return !!row.respBody && !row.respTruncated && !row.respBase64 && !isSse(row) && isValidJson(row.respBody)
 }
 
 function isValidJson(text: string): boolean {

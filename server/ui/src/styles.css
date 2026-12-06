@@ -562,17 +562,12 @@ button.filter-btn { height: 20px; padding: 0 2px; font: inherit; }
 .mock-action, .detail-break-action { display: flex; }
 .mock-action-buttons { display: flex; }
 .mock-action-buttons > button, .detail-break-action > button { height: 32px; }
-.mock-action-buttons > button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.mock-action-buttons > button:hover { filter: brightness(.94); }
-[data-theme="dark"] .http-detail .mock-action-buttons > button {
-  color: var(--accent); background: var(--accent-soft); border-color: #735237;
-}
-[data-theme="dark"] .http-detail .mock-action-buttons > button:hover {
-  background: #573c28; filter: none;
-}
+.detail-pane:not(.http-detail) .mock-action-buttons > button { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.detail-pane:not(.http-detail) .mock-action-buttons > button:hover { filter: brightness(.94); }
+.http-detail .mock-action-main { border-right-width: 0; }
 .mock-action-main { border-radius: 5px 0 0 5px; }
 .mock-action-trigger { border-radius: 0 5px 5px 0; width: 32px; padding: 0; }
-.mock-action-buttons > .mock-action-trigger { border-left-color: #ffffff65; }
+.detail-pane:not(.http-detail) .mock-action-buttons > .mock-action-trigger { border-left-color: #ffffff65; }
 .mock-action-buttons > button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 1; }
 .mock-action-menu [aria-checked="true"] { font-weight: 650; }
 .mock-action-menu { width: 290px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: auto; }
@@ -1420,3 +1415,38 @@ table.grid tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--acce
 
 .traffic-verb > .verb-text { overflow: hidden; text-overflow: ellipsis; }
 table.grid .method-cell { padding-right: 0; }
+
+.diff-pick {
+  position: fixed; bottom: 16px; left: 16px; z-index: 20; display: flex; align-items: center;
+  flex-wrap: wrap; gap: 8px; max-width: calc(100vw - 32px); padding: 10px 14px;
+  border: 1px solid var(--accent); border-radius: 8px; background: var(--bg-panel);
+  box-shadow: 0 4px 16px #0002; font-size: 13px;
+}
+.diff-pick span { display: grid; min-width: 0; }
+.diff-pick small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.modal.response-diff { margin: auto; width: min(1280px, 96vw); max-height: 85vh; padding: 0; }
+.response-diff::backdrop { background: #0006; }
+.response-diff header, .response-diff footer { display: flex; gap: 12px; align-items: center; padding: 10px 16px; }
+.response-diff header { border-bottom: 1px solid var(--border); }
+.response-diff header { justify-content: space-between; }
+.response-diff h2 { font-size: 17px; }
+.response-diff footer { justify-content: flex-end; border-top: 1px solid var(--border); }
+.response-diff[open] { display: flex; flex-direction: column; }
+.diff-paste, .diff-match { padding: 12px 16px; overflow-wrap: anywhere; }
+.diff-scroll { overflow: auto; }
+.diff-code { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; }
+.diff-code th { position: sticky; top: 0; z-index: 1; padding: 10px 12px; text-align: left; background: var(--bg-alt); border-bottom: 1px solid var(--border); }
+.diff-code th small { display: block; font-weight: 400; color: var(--text-dim); overflow-wrap: anywhere; }
+.diff-code :is(td, th) + :is(td, th) { border-left: 1px solid var(--border); }
+.diff-code td { padding: 0; vertical-align: top; font: 13px/1.6 ui-monospace, Menlo, monospace; }
+.diff-code td > div { display: grid; grid-template-columns: 4ch 2ch minmax(0, 1fr); padding: 1px 8px 1px 0; }
+.diff-code code { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff-number, .diff-sign { user-select: none; text-align: right; color: var(--text-dim); }
+.diff-sign { text-align: center; }
+.diff-before { background: color-mix(in srgb, var(--err) 13%, var(--bg-panel)); }
+.diff-after { background: color-mix(in srgb, var(--ok) 16%, var(--bg-panel)); }
+.diff-before .diff-sign { color: var(--err); }
+.diff-after .diff-sign { color: var(--ok); }
+.diff-gap { background: var(--hover); }
+.diff-paste textarea { display: block; width: 100%; min-height: 140px; }
+.diff-paste [role=alert] { color: var(--err); }

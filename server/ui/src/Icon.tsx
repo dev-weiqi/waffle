@@ -3,7 +3,7 @@ import type { SVGProps } from 'react'
 type IconName =
   | 'timeline' | 'alert' | 'arrow-down' | 'arrow-down-to-line' | 'arrow-up' | 'arrow-up-from-line' | 'breakpoint'
   | 'check' | 'chevron-down' | 'chevron-right' | 'close' | 'collapse-all'
-  | 'copy' | 'deselect' | 'expand-all' | 'filter' | 'globe'
+  | 'copy' | 'deselect' | 'diff' | 'expand-all' | 'filter' | 'globe'
   | 'hash' | 'link' | 'list-x' | 'loader' | 'minus-circle'
   | 'moon' | 'plus' | 'plus-circle' | 'refresh' | 'select-all'
   | 'send' | 'settings' | 'slash' | 'sliders' | 'sort-asc'

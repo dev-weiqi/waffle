@@ -6,10 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "test:unit": "tsc -p tsconfig.test.json && node build/test/exportMocks.test.js && node build/test/engineio.test.js && node build/test/desktopPort.test.js && node build/test/state.test.js && node build/test/util.test.js && node build/test/webp.test.js && node build/test/trafficFilter.test.js && node build/test/pushTarget.test.js && node build/test/mockOrder.test.js",
+    "test:unit": "tsc -p tsconfig.test.json && node build/test/exportMocks.test.js && node build/test/engineio.test.js && node build/test/desktopPort.test.js && node build/test/state.test.js && node build/test/util.test.js && node build/test/webp.test.js && node build/test/trafficFilter.test.js && node build/test/pushTarget.test.js && node build/test/mockOrder.test.js && node build/test/jsonDiff.test.js",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "diff": "^9.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
