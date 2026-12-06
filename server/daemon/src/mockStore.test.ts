@@ -184,6 +184,28 @@ const changed = sync.sent('d2', rules, connection)
 assertEqual(sync.sent('d2', rules, {}) === changed, false, 'a new connection gets a new revision')
 assertEqual(sync.sent('d2', rules) === sync.sent('d2', rules), false, 'sends without a connection always get a new revision')
 
+// A registered capability can also unlock a rule, which changes the rule set and the revision.
+const link = {}
+const plain = { id: 'plain', status: 200 }
+const before = sync.sent('d3', { http: [plain], socket: [] }, link)
+sync.receive('d3', { type: 'mock-rules-applied', revision: before })
+const unlocked = sync.sent('d3', { http: [plain, { id: 'sequence' }], socket: [] }, link)
+assertEqual(unlocked === before, false, 'an unlocked rule changes the revision')
+sync.receive('d3', { type: 'mock-rules-applied', revision: before })
+assertEqual(sync.status('d3', ['plain', 'sequence'], false).ready, false, 'an earlier ACK does not confirm the new rules')
+sync.receive('d3', { type: 'mock-hit', revision: before, ruleId: 'plain' })
+assertEqual(sync.status('d3', ['plain'], false).hits.length, 1, 'a hit from the earlier revision counts while its rule is unchanged')
+sync.receive('d3', { type: 'mock-hit', revision: before, ruleId: 'sequence' })
+assertEqual(sync.status('d3', ['sequence'], false).hits.length, 0, 'the earlier revision cannot hit a rule it did not contain')
+const edited = sync.sent('d3', { http: [{ id: 'plain', status: 500 }, { id: 'sequence' }], socket: [] }, link)
+sync.receive('d3', { type: 'mock-hit', revision: unlocked, ruleId: 'plain' })
+assertEqual(sync.status('d3', ['plain'], false).hits.length, 1, 'a hit on the old content of an edited rule is dropped')
+sync.receive('d3', { type: 'mock-hit', revision: unlocked, ruleId: 'sequence' })
+assertEqual(sync.status('d3', ['sequence'], false).hits.length, 1, 'an untouched rule keeps counting across the edit')
+sync.sent('d3', { http: [{ id: 'plain', status: 500 }, { id: 'sequence' }], socket: [] }, {})
+sync.receive('d3', { type: 'mock-hit', revision: edited, ruleId: 'sequence' })
+assertEqual(sync.status('d3', ['sequence'], false).hits.length, 1, 'a new connection drops hits from earlier revisions')
+
 const sequenceRules = { http: [{ id: 'sequence', sequence: { steps: [{ status: 503 }, { status: 200 }], onExhausted: 'last' } }], socket: [] }
 assertEqual(stripUiOnlyFields(sequenceRules).http.length, 0, 'old SDK never receives sequence as a static mock')
 assertEqual(stripUiOnlyFields(sequenceRules, ['http-sequences']).http.length, 1, 'capable SDK receives sequence')

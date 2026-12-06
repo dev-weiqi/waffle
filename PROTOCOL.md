@@ -410,6 +410,10 @@ Sending identical rules again on the same session keeps the revision. This happe
 the SDK repeats `hello` after a plugin registers a capability, and it keeps hits already
 in flight from being dropped.
 
+A registered capability can also unlock a rule and change the revision. A hit that carries
+one of the session's eight preceding revisions still counts when the rule it selected has
+the same content in the current revision. A hit on a rule edited since then is dropped.
+
 At most 1000 recent hits are retained in memory, not across daemon
 restarts. Old SDKs ignore revision and are explicitly reported as unsupported.
 
