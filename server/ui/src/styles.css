@@ -1379,7 +1379,8 @@ details[open] > summary > .summary-chevron { transform: rotate(90deg); }
 .all-tools { flex-wrap: wrap; }
 .all-content > .split:not([hidden]) { display: contents; }
 .http-grid, .socket-grid, .all-grid { table-layout: fixed; min-width: 600px; }
-table.grid th button.table-header-control { height: 20px; padding: 0; border-inline-width: 0; font: inherit; }
+/* Negative margins keep the label on the column edge while the hover outline gets room. */
+table.grid th button.table-header-control { height: 24px; padding: 0 6px; margin: -2px -7px; font: inherit; }
 table.grid th.num { text-align: right; }
 table.grid tr[data-selected] td:first-child { box-shadow: inset 3px 0 var(--accent); }
 .traffic-activity { display: flex; align-items: center; gap: var(--activity-gap); min-width: 0; }
