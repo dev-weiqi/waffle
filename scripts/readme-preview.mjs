@@ -130,7 +130,7 @@ await page.getByRole('button', { name: /Pixel 9 Pro/ }).waitFor()
 await sleep(500)
 // staged marketing shot: the destructive device button is real UI but off-topic noise here
 await page.evaluate(() => document.querySelector('.topbar button.ghost.danger')?.remove())
-await page.getByRole('table', { name: 'Traffic timeline' }).getByText('/api/users/722', { exact: true }).click()
+await page.getByRole('table', { name: 'All traffic' }).getByText('/api/users/722', { exact: true }).click()
 await sleep(600)
 await page.locator('.mac-titlebar').waitFor()
 await page.locator('tr[data-latest]:visible:not([data-selected])').getByTitle('Latest').waitFor()
