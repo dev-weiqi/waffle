@@ -75,11 +75,15 @@ npm install -g @dev-weiqi/waffle@1.1.0
 
 ## 桌面應用程式
 
-macOS 版在同一視窗提供背景服務管理與流量檢視功能，連接埠可在 App 設定中調整。
+從 [Releases](https://github.com/dev-weiqi/waffle/releases) 下載安裝檔。Apple Silicon 選 `Waffle-server-mac-aarch64.dmg`，Intel 選 `Waffle-server-mac-x64.dmg`。開啟安裝檔，將 `Waffle.app` 拖曳至 `/Applications`。若要在 App 內更新背景服務，請安裝 [Node.js](https://nodejs.org) 20 以上版本。
 
-1. 安裝 [Node.js](https://nodejs.org) 20 以上版本。
-2. 到 [Releases](https://github.com/dev-weiqi/waffle/releases) 下載安裝檔。Apple Silicon 選 `Waffle-server-mac-aarch64.dmg`，Intel 選 `Waffle-server-mac-x64.dmg`。
-3. 開啟安裝檔，將 `Waffle.app` 拖曳至 `/Applications`。
+也可以用 Homebrew 一併安裝 Waffle 和 Node.js：
+
+```bash
+brew install --cask dev-weiqi/tap/waffle
+```
+
+從「應用程式」開啟 Waffle 即可檢視流量。背景服務的連接埠可在 App 設定中調整。
 
 ⚠️ macOS 發行流程尚未設定 Developer ID 程式碼簽署。如果 macOS 顯示「Waffle 已損毀」，請先確認安裝檔來自本專案的 GitHub Releases，再執行以下指令清除隔離標記：
 

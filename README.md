@@ -76,11 +76,15 @@ npm install -g @dev-weiqi/waffle@1.1.0
 
 ## Desktop app
 
-The macOS app bundles the daemon and UI in one window. Install [Node.js](https://nodejs.org)
-20+ before using it. Download the
-`.dmg` from [Releases](https://github.com/dev-weiqi/waffle/releases)
-(`Waffle-server-mac-aarch64.dmg` for Apple Silicon, `Waffle-server-mac-x64.dmg` for
-Intel) and drag `Waffle.app` into `/Applications`. The port is set in the app's settings.
+Download the disk image from [Releases](https://github.com/dev-weiqi/waffle/releases). Choose `Waffle-server-mac-aarch64.dmg` for Apple Silicon or `Waffle-server-mac-x64.dmg` for Intel. Open it and drag `Waffle.app` into `/Applications`. Install [Node.js](https://nodejs.org) 20 or later to update the daemon from within the app.
+
+You can also install Waffle and Node.js with Homebrew:
+
+```bash
+brew install --cask dev-weiqi/tap/waffle
+```
+
+Open Waffle from Applications to view traffic. You can change the daemon port in the app’s settings.
 
 ⚠️ The macOS release workflow does not configure Developer ID code signing. If macOS reports “Waffle is damaged,” confirm that the disk image came from this project’s GitHub Releases before running the following command to clear the quarantine flag:
 

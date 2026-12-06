@@ -96,6 +96,12 @@ Credentials never live in the repo.
 * When asked to remove release notes, clear only the release body. Preserve the release, tags and downloadable assets. Deleting a release requires an explicit request to delete the release itself.
 * Apply historical edits only to the versions requested by the user.
 
+**Desktop app to Homebrew**
+
+1. For a new stable desktop release, wait for the Desktop Release workflow to publish both DMGs. Run `gh release view <tag> --repo dev-weiqi/waffle --json assets --jq '.assets[] | [.name, .digest] | @tsv'`.
+2. In [dev-weiqi/homebrew-tap](https://github.com/dev-weiqi/homebrew-tap), update `Casks/waffle.rb` in one commit. Set `version` to the tag without the leading `v`. Copy the SHA256 hex digests without the `sha256:` prefix, using the `aarch64` DMG for `arm` and the `x64` DMG for `intel`. Push the tap commit as part of the desktop release.
+3. Run `brew update` and confirm `brew info --cask dev-weiqi/tap/waffle` shows the released version. Run `brew fetch --cask dev-weiqi/tap/waffle` to verify the download for the current Mac.
+
 **SDK to Maven Central** (`io.github.dev-weiqi.waffle:*`, vanniktech maven-publish):
 
 1. Bump `VERSION_NAME` in `client/gradle.properties` (the only version to touch) and `waffleVersion` in README.
