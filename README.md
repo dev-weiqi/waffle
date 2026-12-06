@@ -33,7 +33,27 @@ See the [mock editor guide](docs/GUIDE.md#mock-editors) to match specific reques
 
 See [example prompts and setup](server/daemon/MCP.md) for client configuration, tools, and data masking.
 
-## Install the monitor
+## Install Waffle
+
+### Desktop app (macOS)
+
+Download the disk image from [Releases](https://github.com/dev-weiqi/waffle/releases). Choose `Waffle-server-mac-aarch64.dmg` for Apple Silicon or `Waffle-server-mac-x64.dmg` for Intel. Open it and drag `Waffle.app` into `/Applications`. Install [Node.js](https://nodejs.org) 20 or later to update the daemon from within the app.
+
+You can also install Waffle and Node.js with Homebrew:
+
+```bash
+brew install --cask dev-weiqi/tap/waffle
+```
+
+Open Waffle from Applications to view traffic. You can change the daemon port in the app’s settings.
+
+⚠️ The macOS release workflow does not configure Developer ID code signing. If macOS reports “Waffle is damaged,” confirm that the disk image came from this project’s GitHub Releases before running the following command to clear the quarantine flag:
+
+```bash
+xattr -d com.apple.quarantine /Applications/Waffle.app
+```
+
+### Browser UI (npm)
 
 The daemon runs on your dev machine. It serves the browser UI, stores mock rules and
 keeps `adb reverse` alive for Android devices.
@@ -72,24 +92,6 @@ Update, or pin a version:
 ```bash
 npm install -g @dev-weiqi/waffle@latest
 npm install -g @dev-weiqi/waffle@1.1.0
-```
-
-## Desktop app
-
-Download the disk image from [Releases](https://github.com/dev-weiqi/waffle/releases). Choose `Waffle-server-mac-aarch64.dmg` for Apple Silicon or `Waffle-server-mac-x64.dmg` for Intel. Open it and drag `Waffle.app` into `/Applications`. Install [Node.js](https://nodejs.org) 20 or later to update the daemon from within the app.
-
-You can also install Waffle and Node.js with Homebrew:
-
-```bash
-brew install --cask dev-weiqi/tap/waffle
-```
-
-Open Waffle from Applications to view traffic. You can change the daemon port in the app’s settings.
-
-⚠️ The macOS release workflow does not configure Developer ID code signing. If macOS reports “Waffle is damaged,” confirm that the disk image came from this project’s GitHub Releases before running the following command to clear the quarantine flag:
-
-```bash
-xattr -d com.apple.quarantine /Applications/Waffle.app
 ```
 
 ## Add the SDK
