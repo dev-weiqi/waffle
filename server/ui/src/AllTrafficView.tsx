@@ -15,10 +15,9 @@ export interface TrafficTarget {
 }
 
 export function AllTrafficView({ http, socket, connections, workspace, toolbar, onClose, onOpen, selectedId,
-  scope, followLatest, allIds, query, eventFilter, urlFilter, emptyState }: {
+  scope, followLatest, allIds, query, urlFilter, emptyState }: {
   emptyState: TrafficEmptyProps
   query: string
-  eventFilter: React.ReactNode
   urlFilter: React.ReactNode
   http: HttpRow[]
   socket: SocketRow[]
@@ -68,7 +67,7 @@ export function AllTrafficView({ http, socket, connections, workspace, toolbar, 
       <table className="grid all-grid" aria-label="All traffic"><TrafficColumns /><thead><tr>
         <th className="traffic-time-heading"><button className="ghost table-header-control" onClick={() => setDescending(!descending)}>
           Time <SortIcon descending={descending} /></button></th>
-        <th>{eventFilter}</th><th>{urlFilter}</th><th>Status</th><th className="num">Duration</th><th className="num">Size</th>
+        <th>Activity</th><th>{urlFilter}</th><th>Status</th><th className="num">Duration</th><th className="num">Size</th>
       </tr></thead><tbody>
         {rows.map(row => <tr key={row.id} data-latest={row.id === latestId || undefined} data-selected={workspace === row.kind && selectedId === row.rowId || undefined}
           onClick={() => workspace === row.kind && selectedId === row.rowId ? onClose() : onOpen({ kind: row.kind, id: row.rowId })}

@@ -162,8 +162,6 @@ export default function App() {
   // device's filter under another's key.
   const [httpFilter, setHttpFilter] = useDeviceFilter('http', deviceId)
   const [socketFilter, setSocketFilter] = useDeviceFilter('socket', deviceId)
-  const [methodFilter, setMethodFilter] = useDeviceFilter('all-method', deviceId)
-  const [connectionFilter, setConnectionFilter] = useDeviceFilter('all-connection', deviceId)
 
   useEffect(() => connectStream(action => {
     // Initial history and reconnect snapshots establish a fresh baseline.
@@ -496,29 +494,20 @@ export default function App() {
     }
   }
 
-  const allHttp = useMemo(() => filteredHttp.filter(row => passesFilter(methodFilter, row.method)), [filteredHttp, methodFilter])
-  const allSocket = useMemo(() => filteredSocketEvents.filter(row =>
-    passesFilter(connectionFilter, state.connUrls[row.connectionId] || row.connectionId, 'url')
-  ), [filteredSocketEvents, connectionFilter, state.connUrls])
-  const visibleIds = useMemo(() => trafficIds(allHttp, allSocket), [allHttp, allSocket])
+  const visibleIds = useMemo(() => trafficIds(filteredHttp, filteredSocketEvents), [filteredHttp, filteredSocketEvents])
   useUnreadRows(combinedIds, visibleIds, tab === 'all', unreadScope, setTimelineUnread)
-  const selectedHttp = workspace === 'http' ? allHttp.find(row => row.id === httpId) : undefined
-  const selectedSocket = workspace === 'socket' ? allSocket.find(row => row.id === socketId) : undefined
-  const mixedList = tab === 'all' ? <AllTrafficView http={allHttp} socket={allSocket} connections={state.connUrls}
+  const selectedHttp = workspace === 'http' ? filteredHttp.find(row => row.id === httpId) : undefined
+  const selectedSocket = workspace === 'socket' ? filteredSocketEvents.find(row => row.id === socketId) : undefined
+  const mixedList = tab === 'all' ? <AllTrafficView http={filteredHttp} socket={filteredSocketEvents} connections={state.connUrls}
     workspace={workspace} onOpen={openTraffic} onClose={() => workspace === 'http' ? setHttpId(null) : setSocketId(null)}
     selectedId={workspace === 'http' ? httpId : socketId} scope={unreadScope} followLatest={followLatest && !mocksOpen} allIds={combinedIds}
     query={deferredSearch}
     emptyState={{ ...trafficContext, hasTraffic: state.http.some(r => r.deviceId === deviceId) || state.socketEvents.some(r => r.deviceId === deviceId),
       onResetFilters: () => {
-        setSearch(''); setHttpFilter(setAllEnabled(httpFilter, false)); setMethodFilter(setAllEnabled(methodFilter, false))
-        setConnectionFilter(setAllEnabled(connectionFilter, false)); setSocketFilter(setAllEnabled(socketFilter, false))
+        setSearch(''); setHttpFilter(setAllEnabled(httpFilter, false)); setSocketFilter(setAllEnabled(socketFilter, false))
       } }}
     urlFilter={<ScopedFilterMenu title="Endpoint" preferred={workspace}
       http={{ label: 'API URL', filter: httpFilter, onChange: setHttpFilter, placeholder: 'Request URL…', selectionValue: selectedHttp?.url }}
-      socket={{ label: 'Socket connection', filter: connectionFilter, onChange: setConnectionFilter, placeholder: 'Connection URL…',
-        selectionValue: selectedSocket && (state.connUrls[selectedSocket.connectionId] || selectedSocket.connectionId) }} />}
-    eventFilter={<ScopedFilterMenu title="Activity" preferred={workspace}
-      http={{ label: 'HTTP method', filter: methodFilter, onChange: setMethodFilter, placeholder: 'HTTP method…', selectionValue: selectedHttp?.method }}
       socket={{ label: 'Socket event', filter: socketFilter, onChange: setSocketFilter, pinnedValues: ['ping', 'pong'], placeholder: 'Event name…',
         selectionValue: selectedSocket && displayEventName(selectedSocket.transport, selectedSocket.event, selectedSocket.payload, selectedSocket.label) }} />}
     toolbar={<>
@@ -717,7 +706,7 @@ export default function App() {
       <main className={tab === 'all' ? 'content all-content' : 'content'}>
           {mixedList}
           <HttpView active={activeKind === 'http'} combined={tab === 'all'} target={target?.kind === 'http' ? target : null}
-            selectedId={httpId} setSelectedId={setHttpId} rows={tab === 'all' ? allHttp : filteredHttp} query={deferredSearch} pausedHits={devicePausedHits}
+            selectedId={httpId} setSelectedId={setHttpId} rows={filteredHttp} query={deferredSearch} pausedHits={devicePausedHits}
             followLatest={followLatest}
             allRows={state.http} unreadScope={unreadScope} onUnreadChange={setHttpUnread}
             emptyState={{ ...trafficContext, hasTraffic: state.http.some(r => r.deviceId === deviceId),
@@ -730,7 +719,7 @@ export default function App() {
             onDisarmAll={disarmAllBreakpoints}
             onClear={() => void api.clearHttpEntries()} />
           <SocketView active={activeKind === 'socket'} combined={tab === 'all'} target={target?.kind === 'socket' ? target : null}
-            selectedId={socketId} setSelectedId={setSocketId} events={tab === 'all' ? allSocket : filteredSocketEvents} query={deferredSearch} conns={state.socketConns} connUrls={state.connUrls} deviceId={deviceId}
+            selectedId={socketId} setSelectedId={setSocketId} events={filteredSocketEvents} query={deferredSearch} conns={state.socketConns} connUrls={state.connUrls} deviceId={deviceId}
             followLatest={followLatest}
             allRows={state.socketEvents} unreadScope={unreadScope} onUnreadChange={setSocketUnread}
             emptyState={{ ...trafficContext, hasTraffic: state.socketEvents.some(r => r.deviceId === deviceId),
