@@ -13,7 +13,14 @@ Waffle captures HTTP and Socket traffic from your app and lets you mock response
 
 ![All tab showing HTTP requests and Socket events](docs/assets/waffle-all-preview.png)
 
+## Why Waffle
+
 We used [Flipper](https://github.com/facebook/flipper) to inspect network traffic. Our Flipper integration ran into compatibility issues when we migrated to [16 KB memory pages on Android](https://developer.android.com/guide/practices/page-sizes). With Flipper archived and no longer maintained, we built Waffle to replace it and give developers a better overall user experience.
+
+* **Simple setup for native Android and Kotlin Multiplatform (KMP).** Start Waffle when your app launches and connect it to your existing OkHttp or Ktor client. You can inspect HTTPS traffic without configuring a proxy or installing a certificate on the device. If Android and iOS share a Ktor client, install the Waffle plugin once in shared code. The native iOS SDK is experimental. See the [ios branch](https://github.com/dev-weiqi/waffle/tree/ios).
+* **Verify changes with a coding agent.** After a change to retry logic, for example, an agent can use MCP to make the first request return 503 and the next return 200. Once you exercise the flow in the app, the agent can check the captured traffic to see whether the app actually retried.
+
+Developers at our company use Waffle across five projects to inspect traffic and verify app behavior in their day-to-day work.
 
 ## Use the UI
 

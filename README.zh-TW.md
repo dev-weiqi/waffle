@@ -13,7 +13,14 @@ Waffle 擷取 App 的 HTTP 與 Socket 流量，可透過瀏覽器介面或 MCP �
 
 ![All 分頁顯示 HTTP 請求與 Socket 事件](docs/assets/waffle-all-preview.png)
 
+## 為什麼選擇 Waffle
+
 我們原先使用 [Flipper](https://github.com/facebook/flipper) 檢視網路流量。Android 導入 [16 KB 記憶體分頁](https://developer.android.com/guide/practices/page-sizes) 時，既有的 Flipper 整合遇到相容性問題。由於 Flipper 已封存並停止維護，我們開發了 Waffle 來取代 Flipper，並為開發者提供更好的整體使用體驗。
+
+* **接入簡單，支援原生 Android 與 Kotlin Multiplatform（KMP）。** 在 App 啟動時初始化 Waffle，接上現有的 OkHttp 或 Ktor 用戶端，就能查看 HTTPS 流量，裝置不必另外設定代理伺服器或安裝憑證。如果 Android 與 iOS 共用 Ktor 用戶端，只需在共用程式碼中安裝一次 Waffle 外掛。原生 iOS SDK 仍在實驗階段，詳見 [ios 分支](https://github.com/dev-weiqi/waffle/tree/ios)。
+* **讓 AI 開發工具驗證改動。** 例如，修改重試邏輯後，可以請 AI 透過 MCP 設定第一次請求回傳 503、第二次回傳 200。操作 App 後，AI 就能從流量紀錄確認是否真的發生重試。
+
+目前公司內部已有五個專案接入 Waffle，開發者也在日常工作中用它檢查流量、驗證 App 行為。
 
 ## 使用介面
 
