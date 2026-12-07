@@ -13,7 +13,7 @@ Waffle captures HTTP and Socket traffic from your app and lets you mock response
 
 ![All tab showing HTTP requests and Socket events](docs/assets/waffle-all-preview.png)
 
-We used [Flipper](https://github.com/facebook/flipper) to inspect network traffic. Our Flipper integration ran into compatibility issues when we migrated to [16 KB memory pages on Android](https://developer.android.com/guide/practices/page-sizes). With Flipper archived and no longer maintained, we built Waffle to replace it for traffic inspection and response mocking.
+We used [Flipper](https://github.com/facebook/flipper) to inspect network traffic. Our Flipper integration ran into compatibility issues when we migrated to [16 KB memory pages on Android](https://developer.android.com/guide/practices/page-sizes). With Flipper archived and no longer maintained, we built Waffle to replace it and give developers a better overall user experience.
 
 ## Use the UI
 
